@@ -1,0 +1,989 @@
+" autoload/swatch.vim - pick, customize and create color themes
+" License: MIT (see LICENSE)
+"
+" Only features available in Vim 8.0.0000 are used here. Vim 8.0 has no
+" popup window: the menu is drawn with ASCII characters in a temporary tab
+" page, on the right of a copy of the current window (with its syntax), so
+" that the code shows the theme while you choose it.
+
+let s:save_cpo = &cpo
+set cpo&vim
+
+let s:bufname = '[Swatch]'
+let s:user = {}
+let s:st = {}
+let s:loaded = 0
+let s:applying = 0
+
+" ----------------------------------------------------------------- themes
+
+" Called by the files of your themes (see :help swatch-files).
+function! swatch#define(name, spec) abort
+  let s:user[a:name] = a:spec
+endfunction
+
+function! s:load_user(force) abort
+  if a:force || !s:loaded
+    let s:user = {}
+    call swatch#store#load()
+    let s:loaded = 1
+  endif
+endfunction
+
+function! s:is_builtin(name) abort
+  return has_key(swatch#themes#builtin(), a:name)
+endfunction
+
+" A theme ready to apply: {'name', 'base', 'background', 'palette',
+" 'groups', 'custom'}, or {} when there is no such theme. A theme of yours
+" takes the colors it does not give from its base theme.
+function! swatch#theme(name) abort
+  call s:load_user(0)
+  let builtin = swatch#themes#builtin()
+  if has_key(s:user, a:name)
+    let spec = s:user[a:name]
+    let base = get(spec, 'base', '')
+    let from = has_key(builtin, base) ? builtin[base] : get(s:user, base, {})
+    if base ==# a:name
+      let from = {}
+    endif
+    let palette = extend(copy(get(from, 'palette', builtin.ember.palette)),
+          \ get(spec, 'palette', {}))
+    return {'name': a:name, 'base': base, 'custom': 1,
+          \ 'background': get(spec, 'background', get(from, 'background', 'dark')),
+          \ 'palette': palette,
+          \ 'groups': extend(copy(get(from, 'groups', {})), get(spec, 'groups', {}))}
+  elseif has_key(builtin, a:name)
+    let t = builtin[a:name]
+    return {'name': a:name, 'base': '', 'custom': 0, 'background': t.background,
+          \ 'palette': copy(t.palette), 'groups': {}}
+  endif
+  return {}
+endfunction
+
+" The names of all the themes: the built-in ones, then yours.
+function! swatch#names() abort
+  call s:load_user(0)
+  return sort(keys(swatch#themes#builtin())) + sort(filter(keys(s:user), '!s:is_builtin(v:val)'))
+endfunction
+
+" Called by colors/swatch.vim: apply g:swatch_theme.
+function! swatch#load_current() abort
+  if s:applying
+    return
+  endif
+  let name = get(g:, 'swatch_theme', 'ember')
+  let theme = swatch#theme(name)
+  if empty(theme)
+    echohl WarningMsg
+    echomsg 'Swatch: unknown theme "' . name . '", using "ember"'
+    echohl None
+    let theme = swatch#theme('ember')
+  endif
+  call s:apply(theme)
+endfunction
+
+function! s:apply(theme) abort
+  let s:applying = 1
+  try
+    call swatch#engine#apply(a:theme)
+  finally
+    let s:applying = 0
+  endtry
+endfunction
+
+" Use a theme: apply it, and save it in the vimrc when {save} is set.
+function! swatch#use(name, save) abort
+  if empty(swatch#theme(a:name))
+    echohl ErrorMsg | echomsg 'Swatch: unknown theme "' . a:name . '"' | echohl None
+    return ''
+  endif
+  let g:swatch_theme = a:name
+  colorscheme swatch
+  return a:save ? swatch#store#write_vimrc() : ''
+endfunction
+
+" Called by vim-tuner when it changes an option of Swatch (see the
+" g:tuner_registry entry in plugin/swatch.vim).
+function! swatch#tuner_changed(key, value) abort
+  if exists('g:swatch_theme') || a:key ==# 'g:swatch_theme'
+    colorscheme swatch
+  endif
+  let err = swatch#store#write_vimrc()
+  return err ==# '' ? 'Saved in the vim-swatch block of the vimrc' : 'Error: ' . err
+endfunction
+
+" -------------------------------------------------------- roles and preview
+
+let s:role_doc = {
+      \ 'bg': 'Background of the text.',
+      \ 'bg_alt': 'Cursor line, status lines, menus, folds.',
+      \ 'bg_sel': 'Visual selection, current status line.',
+      \ 'line': 'Line numbers, borders, ~ after the end of the buffer.',
+      \ 'fg': 'The text, variables, operators.',
+      \ 'comment': 'Comments.',
+      \ 'keyword': 'Keywords: if, for, return, function...',
+      \ 'func': 'Function names, directories, links.',
+      \ 'string': 'Strings and characters.',
+      \ 'number': 'Numbers, booleans and constants.',
+      \ 'type': 'Types: int, char, struct...',
+      \ 'special': 'Special characters (\n), special comments.',
+      \ 'preproc': 'Preprocessor: #include, #define, imports.',
+      \ 'accent': 'Search, titles, TODO, current line number.',
+      \ 'error': 'Errors, spelling mistakes, deleted lines.',
+      \ 'warning': 'Warnings, incremental search, changed lines.',
+      \ 'ok': 'Messages, questions, added lines.',
+      \ }
+let s:syntax_roles = ['keyword', 'func', 'string', 'number', 'type', 'special', 'preproc']
+
+" The code shown at the bottom of the menu: [[text, group], ...] per line.
+let s:preview = [
+      \ [['/* Preview of the theme */', 'Comment']],
+      \ [['#include', 'PreProc'], [' ', ''], ['"users.h"', 'String']],
+      \ [['int', 'Type'], [' ', ''], ['greet', 'Function'], ['(', ''], ['char', 'Type'], [' *name) {', '']],
+      \ [['    ', ''], ['if', 'Statement'], [' (count > ', ''], ['42', 'Number'], [' && ', ''], ['ok', 'Search'], [')', '']],
+      \ [['        ', ''], ['return', 'Statement'], [' ', ''], ['puts', 'Function'], ['(', ''], ['"hi', 'String'], ['\n', 'Special'], ['"', 'String'], [');', '']],
+      \ [['    ', ''], ['return', 'Statement'], [' ', ''], ['FALSE', 'Constant'], ['; ', ''], ['// ', 'Comment'], ['TODO', 'Todo']],
+      \ [['}', '']],
+      \ [[' error ', 'ErrorMsg'], [' ', ''], [' warning ', 'WarningMsg'], [' ', ''], [' visual ', 'Visual'], [' ', ''], [' diff + ', 'DiffAdd'], [' ', ''], [' diff - ', 'DiffDelete']],
+      \ ]
+
+" ------------------------------------------------------------ text helpers
+
+function! s:split_at(str, n) abort
+  if a:str !~# '[^\x20-\x7e]'
+    return [strpart(a:str, 0, a:n), strpart(a:str, a:n)]
+  endif
+  let head = ''
+  let width = 0
+  let chars = split(a:str, '\zs')
+  let i = 0
+  while i < len(chars)
+    let cw = strdisplaywidth(chars[i], width)
+    if width + cw > a:n
+      break
+    endif
+    let head .= chars[i]
+    let width += cw
+    let i += 1
+  endwhile
+  let tail = join(chars[i :], '')
+  if width < a:n && i < len(chars)
+    let cw = strdisplaywidth(chars[i], width)
+    let tail = repeat(' ', width + cw - a:n) . join(chars[i + 1 :], '')
+  endif
+  return [head, tail]
+endfunction
+
+function! s:fit(str, n) abort
+  let head = s:split_at(a:str, a:n)[0]
+  return head . repeat(' ', a:n - strdisplaywidth(head))
+endfunction
+
+function! s:cut(str, n) abort
+  if strdisplaywidth(a:str) <= a:n
+    return a:str
+  endif
+  return s:split_at(a:str, a:n - 2)[0] . '..'
+endfunction
+
+function! s:border(left, right, w) abort
+  let left = a:left
+  let right = a:right
+  if strlen(left) + strlen(right) > a:w - 4
+    let right = ''
+  endif
+  if strlen(left) > a:w - 4
+    let left = strpart(left, 0, a:w - 4)
+  endif
+  return '+-' . left . repeat('-', a:w - 4 - strlen(left) - strlen(right))
+        \ . right . '-+'
+endfunction
+
+function! s:hl(group, positions, priority) abort
+  let pos = filter(copy(a:positions), 'len(v:val) == 1 || v:val[2] > 0')
+  let i = 0
+  while i < len(pos)
+    call matchaddpos(a:group, pos[i : i + 7], a:priority)
+    let i += 8
+  endwhile
+endfunction
+
+" ------------------------------------------------------------------ window
+
+function! s:highlights() abort
+  highlight default link SwatchBorder   LineNr
+  highlight default link SwatchTitle    Title
+  highlight default link SwatchLevel    Search
+  highlight default link SwatchFilter   Question
+  highlight default link SwatchSelected Visual
+  highlight default link SwatchDetail   Comment
+  highlight default link SwatchMessage  WarningMsg
+  highlight default link SwatchHint     Comment
+  highlight default link SwatchMark     Title
+  highlight default link SwatchWarn     ErrorMsg
+  highlight default link SwatchDim      Comment
+  highlight default SwatchCursor term=reverse cterm=reverse gui=reverse
+  " The inside of the box hides the syntax of the code under it.
+  let cmd = 'highlight SwatchBox'
+  for [mode, key] in [['gui', 'guifg'], ['gui', 'guibg'], ['cterm', 'ctermfg'], ['cterm', 'ctermbg']]
+    let v = synIDattr(synIDtrans(hlID('Normal')), key =~# 'fg$' ? 'fg#' : 'bg#', mode)
+    let cmd .= ' ' . key . '=' . (v ==# '' || v ==# '-1' ? 'NONE' : v)
+  endfor
+  execute cmd . ' gui=NONE cterm=NONE term=NONE'
+endfunction
+
+" A highlight group that shows {hex} as a background color.
+function! s:chip(hex) abort
+  let name = 'SwatchChip' . a:hex[1 :]
+  if !hlexists(name) || synIDattr(hlID(name), 'bg#', 'gui') ==# ''
+    execute 'highlight ' . name . ' guibg=' . a:hex . ' ctermbg=' . swatch#engine#cterm(a:hex)
+  endif
+  return name
+endfunction
+
+let s:saved_options = ['showtabline', 'laststatus', 'ruler', 'showcmd']
+
+function! s:open_window() abort
+  let st = s:st
+  let st.options = {}
+  for name in s:saved_options
+    let st.options[name] = eval('&' . name)
+  endfor
+  let syn = &syntax
+  noautocmd keepalt tabnew
+  set showtabline=0 laststatus=0 noruler noshowcmd
+  if !has('gui_running')
+    let st.t_ve = &t_ve
+    let &t_ve = ''
+  endif
+  setlocal buftype=nofile bufhidden=wipe noswapfile nobuflisted
+  setlocal nowrap nonumber nolist nospell nofoldenable
+  setlocal nocursorline nocursorcolumn foldcolumn=0 nomodifiable
+  if exists('+relativenumber')
+    setlocal norelativenumber
+  endif
+  if exists('+colorcolumn')
+    setlocal colorcolumn=
+  endif
+  if exists('+signcolumn')
+    setlocal signcolumn=no
+  endif
+  if exists('+conceallevel')
+    setlocal conceallevel=0
+  endif
+  silent! execute 'file ' . fnameescape(s:bufname)
+  " The copy of the code keeps its syntax: it shows the theme.
+  if syn !=# '' && exists('g:syntax_on')
+    let &l:syntax = syn
+  endif
+  let st.bufnr = bufnr('%')
+endfunction
+
+function! s:close_window() abort
+  let st = s:st
+  if has_key(st, 'bufnr') && bufexists(st.bufnr)
+    execute 'noautocmd silent! bwipeout! ' . st.bufnr
+  endif
+  call win_gotoid(st.orig_win)
+  for [name, value] in items(get(st, 'options', {}))
+    execute 'let &' . name . ' = value'
+  endfor
+  if has_key(st, 't_ve')
+    let &t_ve = st.t_ve
+  endif
+  silent! execute st.winrest
+  redraw
+  echo ''
+endfunction
+
+function! s:geometry() abort
+  let sl = &lines - &cmdheight
+  let cols = &columns
+  let w = cols < 90 ? cols : min([cols, max([60, cols * 45 / 100])])
+  let preview = sl >= 26 ? len(s:preview) : 0
+  let rows = max([3, sl - 7 - (preview ? preview + 1 : 0)])
+  return {'sl': sl, 'w': w, 'rows': rows, 'preview': preview,
+        \ 'top': 0, 'left': cols - w}
+endfunction
+
+" ------------------------------------------------------------------ items
+
+function! s:refresh_items() abort
+  let st = s:st
+  if st.page ==# 'themes'
+    let all = map(swatch#names(), '{"name": v:val}')
+  elseif st.page ==# 'colors'
+    let all = map(copy(swatch#themes#roles()), '{"role": v:val}')
+  else
+    let all = map(swatch#engine#group_names(), '{"group": v:val}')
+  endif
+  if st.filter !=# ''
+    let f = tolower(st.filter)
+    call filter(all, 'stridx(tolower(s:item_words(v:val)), f) >= 0')
+  endif
+  let st.items = all
+  let st.sel = max([0, min([st.sel, len(st.items) - 1])])
+endfunction
+
+function! s:item_words(item) abort
+  if has_key(a:item, 'name')
+    let t = swatch#theme(a:item.name)
+    return a:item.name . ' ' . t.background . (t.custom ? ' mine' : '')
+  endif
+  return has_key(a:item, 'role') ? a:item.role : a:item.group
+endfunction
+
+function! s:group_spec(name) abort
+  let spec = copy(get(swatch#engine#groups(), a:name, {'fg': 'NONE', 'bg': 'NONE', 'attr': ''}))
+  return extend(spec, get(s:st.draft.groups, a:name, {}))
+endfunction
+
+" One row of the list: [text, [[group, byte start, byte len], ...]]
+function! s:row(item, width) abort
+  let st = s:st
+  if has_key(a:item, 'name')
+    let t = swatch#theme(a:item.name)
+    let current = get(g:, 'swatch_theme', '') ==# a:item.name
+    let text = (current ? '= ' : '  ') . s:fit(s:cut(a:item.name, 16), 16) . ' '
+          \ . s:fit(t.background, 6) . s:fit(t.custom ? 'mine' : '', 5)
+    let hls = [['SwatchMark', 0, current ? 1 : 0], ['SwatchDim', 19, 11]]
+    for role in ['bg', 'fg'] + s:syntax_roles
+      if strlen(text) + 3 > a:width
+        break
+      endif
+      call add(hls, [s:chip(t.palette[role]), strlen(text), 2])
+      let text .= '   '
+    endfor
+    return [text, hls]
+  elseif has_key(a:item, 'role')
+    let role = a:item.role
+    let hex = st.draft.palette[role]
+    let base = swatch#theme(st.draft.from)
+    let changed = !empty(base) && get(base.palette, role, '') !=# hex
+    let text = (changed ? '* ' : '  ') . s:fit(role, 10) . '    ' . hex
+    let hls = [['SwatchMark', 0, changed ? 1 : 0], [s:chip(hex), 13, 2]]
+    let info = s:contrast_info(role)
+    if info[0] !=# ''
+      let hls += [[info[1] ? 'SwatchWarn' : 'SwatchDim', strlen(text) + 2, strlen(info[0])]]
+      let text .= '  ' . info[0]
+    endif
+    return [text, hls]
+  endif
+  let spec = s:group_spec(a:item.group)
+  let changed = has_key(st.draft.groups, a:item.group)
+  let text = (changed ? '* ' : '  ') . s:fit(a:item.group, 15) . ' '
+        \ . s:fit('fg ' . spec.fg, 13) . s:fit('bg ' . spec.bg, 13) . spec.attr
+  return [text, [['SwatchMark', 0, changed ? 1 : 0], [a:item.group, 2, strlen(a:item.group)]]]
+endfunction
+
+" ['7.1:1', too low] for a role of the palette being edited.
+function! s:contrast_info(role) abort
+  let p = s:st.draft.palette
+  if index(['bg', 'bg_alt'], a:role) >= 0
+    return ['', 0]
+  elseif a:role ==# 'bg_sel'
+    let c = swatch#color#contrast(p.fg, p.bg_sel)
+    return [printf('%.1f:1 with fg', c), c < 4.5]
+  endif
+  let c = swatch#color#contrast(p[a:role], p.bg)
+  let need = a:role ==# 'fg' ? 7.0 : a:role ==# 'comment' ? 3.0 : a:role ==# 'line' ? 2.0 : 4.5
+  return [printf('%.1f:1', c), c < need]
+endfunction
+
+" The two lines of details about the selected item.
+function! s:details(width) abort
+  let st = s:st
+  if empty(st.items)
+    return [st.filter ==# '' ? '' : 'Nothing matches "' . st.filter . '".', '']
+  endif
+  let item = st.items[st.sel]
+  if has_key(item, 'name')
+    let t = swatch#theme(item.name)
+    let p = t.palette
+    let worst = 21.0
+    for role in s:syntax_roles
+      let c = swatch#color#contrast(p[role], p.bg)
+      let worst = c < worst ? c : worst
+    endfor
+    let from = t.custom ? 'yours' . (t.base !=# '' ? ', based on ' . t.base : '')
+          \ . ' (' . fnamemodify(swatch#store#file(t.name), ':~') . ')' : 'comes with vim-swatch'
+    return [s:cut(toupper(t.background[0]) . t.background[1 :] . ' theme, ' . from, a:width),
+          \ printf('Contrast: text %.1f:1, syntax %.1f:1 or more', swatch#color#contrast(p.fg, p.bg), worst)]
+  elseif has_key(item, 'role')
+    let role = item.role
+    let line2 = ''
+    if index(s:syntax_roles, role) >= 0
+      let near = ''
+      let best = 9.0
+      for other in s:syntax_roles
+        if other !=# role
+          let d = swatch#color#distance(st.draft.palette[role], st.draft.palette[other])
+          if d < best
+            let best = d
+            let near = other
+          endif
+        endif
+      endfor
+      let line2 = printf('Closest syntax color: %s (%.3f%s)', near, best,
+            \ best < 0.075 ? ', too close: hard to tell apart' : ', easy to tell apart')
+    endif
+    return [s:cut(role . ': ' . s:role_doc[role], a:width), s:cut(line2, a:width)]
+  endif
+  return [s:cut(item.group . ': colors of the theme for this highlight group.', a:width),
+        \ 'f/F fg  b/B bg  1 bold 2 italic 3 underline 4 curl']
+endfunction
+
+function! s:hints() abort
+  if s:st.filtering
+    return ' <CR> done  <Esc> clear '
+  elseif s:st.page ==# 'themes'
+    return ' <CR> use  e edit a copy  / filter  q cancel '
+  elseif s:st.page ==# 'colors'
+    return ' +/- light  </> hue  s/S vivid  <CR> type  w save  <Tab> groups '
+  endif
+  return ' f/b colors  1-4 style  r reset  w save  <Tab> colors '
+endfunction
+
+" ----------------------------------------------------------------- render
+
+function! s:render() abort
+  let st = s:st
+  call s:highlights()
+  let g = s:geometry()
+  let inner = g.w - 4
+  if st.sel < st.offset
+    let st.offset = st.sel
+  elseif st.sel >= st.offset + g.rows
+    let st.offset = st.sel - g.rows + 1
+  endif
+  let st.offset = max([0, min([st.offset, len(st.items) - g.rows])])
+
+  if st.page ==# 'themes'
+    let title = ' Swatch '
+    let level = ' THEMES '
+  else
+    let title = ' Swatch: ' . st.draft.name . (st.modified ? ' (modified)' : '') . ' '
+    let level = st.page ==# 'colors' ? ' COLORS ' : ' GROUPS '
+  endif
+  let box = [s:border(title, level, g.w)]
+  let hls = [['SwatchTitle', 0, 2, strlen(title)],
+        \ ['SwatchLevel', 0, g.w - 2 - strlen(level), strlen(level)]]
+  if st.filtering || st.filter !=# ''
+    call add(box, '| ' . s:fit('/ ' . st.filter, inner) . ' |')
+    call add(hls, ['SwatchFilter', 1, 2, 1])
+  else
+    call add(box, '| ' . s:fit('/ to filter', inner) . ' |')
+    call add(hls, ['SwatchHint', 1, 2, 11])
+  endif
+  call add(box, '+' . repeat('-', g.w - 2) . '+')
+  for i in range(g.rows)
+    let idx = st.offset + i
+    let text = ''
+    if idx < len(st.items)
+      let [text, parts] = s:row(st.items[idx], inner)
+      let text = s:fit(text, inner)
+      if idx == st.sel
+        call add(hls, ['SwatchSelected', len(box), 1, strlen(text) + 2])
+      endif
+      for [group, start, len] in parts
+        " On the selected row only the color chips keep their own colors.
+        if idx != st.sel || group =~# '^SwatchChip'
+          call add(hls, [group, len(box), 2 + start, min([len, strlen(text) - start])])
+        endif
+      endfor
+    endif
+    call add(box, '| ' . text . ' |')
+  endfor
+  call add(box, '+' . repeat('-', g.w - 2) . '+')
+  for line in s:details(inner)
+    call add(hls, ['SwatchDetail', len(box), 2, strlen(s:fit(line, inner))])
+    call add(box, '| ' . s:fit(line, inner) . ' |')
+  endfor
+  if g.preview
+    call add(box, '+' . repeat('-', g.w - 2) . '+')
+    let lnum = 0
+    for parts in s:preview
+      let lnum += 1
+      let text = printf('%2d ', lnum)
+      let row = len(box)
+      call add(hls, [lnum == 4 ? 'CursorLineNr' : 'LineNr', row, 2, 3])
+      for [str, group] in parts
+        if group !=# ''
+          call add(hls, [group, row, 2 + strlen(text), strlen(str)])
+        endif
+        let text .= str
+      endfor
+      if lnum == 4
+        call add(hls, ['CursorLine', row, 5, inner - 3])
+      endif
+      call add(box, '| ' . s:fit(text, inner) . ' |')
+    endfor
+  endif
+  if st.message !=# ''
+    let left = ' ' . s:cut(st.message, g.w - 8) . ' '
+    call add(box, s:border(left, '', g.w))
+    call add(hls, ['SwatchMessage', len(box) - 1, 2, strlen(left)])
+  else
+    let left = ' ' . (empty(st.items) ? 0 : st.sel + 1) . '/' . len(st.items) . ' '
+    let hints = s:hints()
+    if strlen(left) + strlen(hints) + 4 > g.w
+      let hints = ' q quit '
+    endif
+    call add(box, s:border(left, hints, g.w))
+  endif
+
+  " Draw the box over the copy of the code.
+  let lines = st.bg[0 : g.sl - 1]
+  while len(lines) < g.sl
+    call add(lines, '')
+  endwhile
+  let cols = []
+  for i in range(len(box))
+    let row = g.top + i
+    if row >= g.sl
+      break
+    endif
+    let [head, tail] = s:split_at(lines[row], g.left + g.w)
+    let left = s:fit(head, g.left)
+    let lines[row] = left . box[i] . s:split_at(tail, 0)[1]
+    call add(cols, strlen(left) + 1)
+  endfor
+  setlocal modifiable
+  call setline(1, lines)
+  silent! execute (len(lines) + 1) . ',$delete _'
+  setlocal nomodifiable
+
+  call clearmatches()
+  let border = []
+  let inside = []
+  for i in range(len(cols))
+    let lnum = g.top + i + 1
+    call add(inside, [lnum, cols[i], strlen(box[i])])
+    if box[i] =~# '^+'
+      call add(border, [lnum, cols[i], strlen(box[i])])
+    else
+      call add(border, [lnum, cols[i], 1])
+      call add(border, [lnum, cols[i] + strlen(box[i]) - 1, 1])
+    endif
+  endfor
+  call s:hl('SwatchBox', inside, 10)
+  call s:hl('SwatchBorder', border, 11)
+  for [group, i, col, len] in hls
+    if i < len(cols)
+      let prio = group ==# 'CursorLine' ? 11 : group ==# 'SwatchSelected' ? 13
+            \ : group =~# '^SwatchChip' ? 14 : 12
+      call s:hl(group, [[g.top + i + 1, cols[i] + col, len]], prio)
+    endif
+  endfor
+  if st.filtering && len(cols) > 1
+    let col = cols[1] + 4 + strlen(st.filter)
+    call s:hl('SwatchCursor', [[g.top + 2, col, 1]], 14)
+    call cursor(g.top + 2, col)
+  elseif len(cols) > 3 + st.sel - st.offset
+    call cursor(g.top + 4 + st.sel - st.offset, cols[0] + 2)
+  endif
+  redraw
+endfunction
+
+" ---------------------------------------------------------------- actions
+
+function! s:preview_selected() abort
+  let st = s:st
+  if st.page ==# 'themes' && !empty(st.items)
+    call s:apply(swatch#theme(st.items[st.sel].name))
+  elseif st.page !=# 'themes'
+    call s:apply(st.draft)
+  endif
+endfunction
+
+function! s:confirm(question) abort
+  let s:st.message = a:question . ' (y/n)'
+  call s:render()
+  let c = getchar()
+  let s:st.message = ''
+  return type(c) == type(0) && nr2char(c) ==? 'y'
+endfunction
+
+" Ask a question on the command line, with the real cursor visible.
+function! s:ask(prompt, text) abort
+  if has_key(s:st, 't_ve')
+    let &t_ve = s:st.t_ve
+  endif
+  try
+    return inputdialog(a:prompt, a:text, "\n")
+  finally
+    if has_key(s:st, 't_ve')
+      let &t_ve = ''
+    endif
+  endtry
+endfunction
+
+" Start editing a copy of the theme {name}.
+function! s:edit(name) abort
+  let st = s:st
+  let t = swatch#theme(a:name)
+  let st.draft = {'name': t.custom ? t.name : 'my-' . t.name,
+        \ 'from': t.name, 'base': t.custom && t.base !=# '' ? t.base : t.name,
+        \ 'custom': t.custom, 'background': t.background,
+        \ 'palette': copy(t.palette), 'groups': deepcopy(t.groups)}
+  let st.modified = 0
+  let st.theme_sel = st.sel
+  let st.theme_filter = st.filter
+  let st.page = 'colors'
+  let st.filter = ''
+  let st.sel = 0
+  let st.offset = 0
+  call s:refresh_items()
+  call s:apply(st.draft)
+endfunction
+
+function! s:leave_editor() abort
+  let st = s:st
+  if st.modified && !s:confirm('Forget the changes made to ' . st.draft.name . '?')
+    return
+  endif
+  let st.page = 'themes'
+  let st.filter = get(st, 'theme_filter', '')
+  let st.sel = get(st, 'theme_sel', 0)
+  call s:refresh_items()
+  call s:preview_selected()
+endfunction
+
+function! s:set_color(role, hex) abort
+  let st = s:st
+  let st.draft.palette[a:role] = a:hex
+  let st.modified = 1
+  call s:apply(st.draft)
+endfunction
+
+function! s:adjust(role, dl, dc, dh) abort
+  call s:set_color(a:role, swatch#color#adjust(s:st.draft.palette[a:role], a:dl, a:dc, a:dh))
+endfunction
+
+function! s:type_color(role) abort
+  let answer = s:ask(a:role . ' (#rrggbb): ', s:st.draft.palette[a:role])
+  if answer ==# "\n"
+    return
+  endif
+  let answer = substitute(answer, '^\s*#\=\(\x\{6}\)\s*$', '#\1', '')
+  if !swatch#color#valid(answer)
+    let s:st.message = 'Error: "' . answer . '" is not a color like #1a2b3c'
+    return
+  endif
+  call s:set_color(a:role, tolower(answer))
+endfunction
+
+let s:attrs = {'1': 'bold', '2': 'italic', '3': 'underline', '4': 'undercurl'}
+
+" Change a highlight group: {what} is 'fg', 'bg' or an attribute.
+function! s:change_group(name, what, delta) abort
+  let st = s:st
+  let spec = s:group_spec(a:name)
+  if a:what ==# 'fg' || a:what ==# 'bg'
+    let choices = ['NONE'] + swatch#themes#roles()
+    let i = index(choices, spec[a:what])
+    let spec[a:what] = choices[(i + a:delta + len(choices)) % len(choices)]
+  else
+    let attrs = filter(split(spec.attr, ','), 'v:val !=# ""')
+    let i = index(attrs, a:what)
+    if i >= 0
+      call remove(attrs, i)
+    else
+      call add(attrs, a:what)
+    endif
+    let spec.attr = join(attrs, ',')
+  endif
+  let st.draft.groups[a:name] = spec
+  let st.modified = 1
+  call s:apply(st.draft)
+endfunction
+
+function! s:reset_item(item) abort
+  let st = s:st
+  let base = swatch#theme(st.draft.from)
+  if has_key(a:item, 'role')
+    call s:set_color(a:item.role, base.palette[a:item.role])
+  elseif has_key(st.draft.groups, a:item.group)
+    call remove(st.draft.groups, a:item.group)
+    if has_key(base.groups, a:item.group)
+      let st.draft.groups[a:item.group] = copy(base.groups[a:item.group])
+    endif
+    let st.modified = 1
+    call s:apply(st.draft)
+  endif
+endfunction
+
+" Save the theme being edited, under a name to choose.
+function! s:save_draft() abort
+  let st = s:st
+  let name = s:ask('Save the theme as: ', st.draft.name)
+  if name ==# "\n" || name ==# ''
+    return
+  endif
+  let name = substitute(name, '^\s\+\|\s\+$', '', 'g')
+  if name !~# '^[A-Za-z0-9_-]\+$'
+    let st.message = 'Error: use only letters, digits, - and _ in the name'
+    return
+  endif
+  if s:is_builtin(name)
+    let st.message = 'Error: "' . name . '" comes with vim-swatch: choose another name'
+    return
+  endif
+  if has_key(s:user, name) && name !=# st.draft.from
+        \ && !s:confirm('Replace your theme ' . name . '?')
+    return
+  endif
+  let theme = {'base': st.draft.base ==# name ? '' : st.draft.base,
+        \ 'background': st.draft.background,
+        \ 'palette': st.draft.palette, 'groups': st.draft.groups}
+  let err = swatch#store#save(name, theme)
+  if err !=# ''
+    let st.message = 'Error: ' . err
+    return
+  endif
+  call swatch#define(name, deepcopy(theme))
+  let st.draft.name = name
+  let st.draft.from = name
+  let st.draft.custom = 1
+  let st.modified = 0
+  let g:swatch_theme = name
+  let st.chosen = name
+  let err = swatch#store#write_vimrc()
+  let st.message = err ==# '' ? 'Saved ' . fnamemodify(swatch#store#file(name), ':~')
+        \ . ' and chose it' : 'Error: ' . err
+endfunction
+
+function! s:delete_theme(name) abort
+  let st = s:st
+  if !s:confirm('Delete your theme ' . a:name . '?')
+    return
+  endif
+  let base = get(swatch#theme(a:name), 'base', '')
+  if !swatch#store#delete(a:name)
+    let st.message = 'Error: cannot delete ' . swatch#store#file(a:name)
+    return
+  endif
+  call remove(s:user, a:name)
+  if get(g:, 'swatch_theme', '') ==# a:name
+    let g:swatch_theme = s:is_builtin(base) ? base : 'ember'
+    let st.chosen = g:swatch_theme
+    call swatch#store#write_vimrc()
+  endif
+  let st.message = 'Deleted ' . a:name
+  call s:refresh_items()
+  call s:preview_selected()
+endfunction
+
+function! s:toggle_option(name) abort
+  let g:{a:name} = !get(g:, a:name, a:name ==# 'swatch_italic' ? 1 : 0)
+  call s:preview_selected()
+  let err = swatch#store#write_vimrc()
+  let s:st.message = err !=# '' ? 'Error: ' . err
+        \ : substitute(a:name, 'swatch_', '', '') . ': ' . (g:{a:name} ? 'on' : 'off') . ' (saved)'
+endfunction
+
+" -------------------------------------------------------------- main loop
+
+let s:down = {"j": 1, "\<Down>": 1, "\<C-n>": 1, "\<C-j>": 1}
+let s:up = {"k": 1, "\<Up>": 1, "\<C-p>": 1, "\<C-k>": 1}
+
+" Read keys until a theme is chosen ('use') or the menu is cancelled ('').
+function! s:loop() abort
+  let st = s:st
+  while 1
+    call s:render()
+    try
+      let c = getchar()
+    catch /^Vim:Interrupt$/
+      return ''
+    endtry
+    let key = type(c) == type(0) ? nr2char(c) : c
+    let st.message = ''
+    let item = empty(st.items) ? {} : st.items[st.sel]
+    let old_sel = st.sel
+
+    if st.filtering
+      if key ==# "\<CR>"
+        let st.filtering = 0
+      elseif key ==# "\<Esc>" || key ==# "\<C-c>"
+        let st.filtering = 0
+        let st.filter = ''
+      elseif key ==# "\<BS>" || key ==# "\<C-h>"
+        let st.filter = substitute(st.filter, '.$', '', '')
+      elseif key ==# "\<C-u>"
+        let st.filter = ''
+      elseif type(c) == type(0) && c >= 32 && c != 127
+        let st.filter .= key
+      endif
+      let st.sel = 0
+      call s:refresh_items()
+      if st.page ==# 'themes'
+        call s:preview_selected()
+      endif
+      continue
+    endif
+
+    if has_key(s:down, key)
+      let st.sel = min([st.sel + 1, len(st.items) - 1])
+    elseif has_key(s:up, key)
+      let st.sel = max([st.sel - 1, 0])
+    elseif key ==# 'g' || key ==# "\<Home>"
+      let st.sel = 0
+    elseif key ==# 'G' || key ==# "\<End>"
+      let st.sel = max([0, len(st.items) - 1])
+    elseif key ==# "\<C-d>" || key ==# "\<PageDown>"
+      let st.sel = min([st.sel + s:geometry().rows, len(st.items) - 1])
+    elseif key ==# "\<C-u>" || key ==# "\<PageUp>"
+      let st.sel = max([st.sel - s:geometry().rows, 0])
+    elseif key ==# '/'
+      let st.filtering = 1
+    elseif st.page ==# 'themes'
+      if key ==# 'q' || key ==# "\<Esc>" || key ==# "\<C-c>"
+        if key ==# "\<Esc>" && st.filter !=# ''
+          let st.filter = ''
+          call s:refresh_items()
+          call s:preview_selected()
+        else
+          return ''
+        endif
+      elseif empty(item)
+        continue
+      elseif key ==# "\<CR>"
+        let st.chosen = item.name
+        return 'use'
+      elseif key ==# 'e' || key ==# 'n' || key ==# "\<Tab>"
+        call s:edit(item.name)
+      elseif key ==# 'D'
+        if swatch#theme(item.name).custom
+          call s:delete_theme(item.name)
+        else
+          let st.message = item.name . ' comes with vim-swatch and cannot be deleted'
+        endif
+      elseif key ==# 'i'
+        call s:toggle_option('swatch_italic')
+      elseif key ==# 't'
+        call s:toggle_option('swatch_transparent')
+      endif
+    else
+      if key ==# 'q' || key ==# "\<Esc>" || key ==# "\<C-c>"
+        if key ==# "\<Esc>" && st.filter !=# ''
+          let st.filter = ''
+          call s:refresh_items()
+        else
+          call s:leave_editor()
+          " Opened with :SwatchEdit: leaving the editor closes the menu.
+          if st.page ==# 'themes' && get(st, 'direct', 0)
+            return ''
+          endif
+        endif
+      elseif key ==# "\<Tab>"
+        let st.page = st.page ==# 'colors' ? 'groups' : 'colors'
+        let st.filter = ''
+        let st.sel = 0
+        let st.offset = 0
+        call s:refresh_items()
+      elseif key ==# 'w'
+        call s:save_draft()
+      elseif empty(item)
+        continue
+      elseif key ==# 'r'
+        call s:reset_item(item)
+      elseif st.page ==# 'colors'
+        let role = item.role
+        if key ==# '+' || key ==# '='
+          call s:adjust(role, 0.02, 0.0, 0.0)
+        elseif key ==# '-'
+          call s:adjust(role, -0.02, 0.0, 0.0)
+        elseif key ==# '>' || key ==# '.'
+          call s:adjust(role, 0.0, 0.0, 8.0)
+        elseif key ==# '<' || key ==# ','
+          call s:adjust(role, 0.0, 0.0, -8.0)
+        elseif key ==# 's'
+          call s:adjust(role, 0.0, 0.01, 0.0)
+        elseif key ==# 'S'
+          call s:adjust(role, 0.0, -0.01, 0.0)
+        elseif key ==# "\<CR>"
+          call s:type_color(role)
+        endif
+      else
+        if key ==# 'f' || key ==# 'F'
+          call s:change_group(item.group, 'fg', key ==# 'f' ? 1 : -1)
+        elseif key ==# 'b' || key ==# 'B'
+          call s:change_group(item.group, 'bg', key ==# 'b' ? 1 : -1)
+        elseif has_key(s:attrs, key)
+          call s:change_group(item.group, s:attrs[key], 0)
+        endif
+      endif
+    endif
+    if st.page ==# 'themes' && st.sel != old_sel
+      call s:preview_selected()
+    endif
+  endwhile
+endfunction
+
+" ------------------------------------------------------------------- open
+
+" Open the menu. With {name}, edit a copy of that theme directly.
+function! swatch#open(name, edit) abort
+  if getcmdwintype() !=# ''
+    echohl ErrorMsg | echo 'Swatch: not available in the command-line window' | echohl None
+    return
+  endif
+  call s:load_user(1)
+  if a:name !=# '' && empty(swatch#theme(a:name))
+    echohl ErrorMsg | echo 'Swatch: unknown theme "' . a:name . '"' | echohl None
+    return
+  endif
+  if a:name !=# '' && !a:edit
+    call swatch#use(a:name, 1)
+    return
+  endif
+  let s:st = {'page': 'themes', 'filter': '', 'filtering': 0, 'message': '',
+        \ 'sel': 0, 'offset': 0, 'items': [], 'modified': 0, 'chosen': '',
+        \ 'orig_win': win_getid(), 'winrest': winrestcmd(),
+        \ 'orig_colors': (exists('g:colors_name') ? g:colors_name : ''), 'orig_bg': &background}
+  let first = line('w0')
+  let ts = repeat(' ', &tabstop)
+  let s:st.bg = map(getline(first, first + &lines), 'substitute(v:val, "\t", ts, "g")')
+  call s:refresh_items()
+  let current = index(swatch#names(), get(g:, 'swatch_theme', ''))
+  let s:st.sel = current < 0 ? 0 : current
+
+  let result = ''
+  call s:open_window()
+  try
+    if a:name !=# ''
+      call s:edit(a:name)
+      let s:st.direct = 1
+    endif
+    let result = s:loop()
+  finally
+    call s:close_window()
+  endtry
+
+  let st = s:st
+  if result ==# 'use'
+    let err = swatch#use(st.chosen, 1)
+    if err !=# ''
+      echohl ErrorMsg | echomsg 'Swatch: ' . err | echohl None
+    endif
+  elseif st.chosen !=# ''
+    " A theme was saved in the editor: keep it.
+    call swatch#use(st.chosen, 0)
+  elseif st.orig_colors ==# 'swatch'
+    colorscheme swatch
+  elseif st.orig_colors !=# ''
+    execute 'silent! colorscheme ' . fnameescape(st.orig_colors)
+  else
+    unlet! g:colors_name
+    let &background = st.orig_bg
+    highlight clear
+    if exists('g:syntax_on')
+      syntax reset
+    endif
+  endif
+endfunction
+
+let &cpo = s:save_cpo
+unlet s:save_cpo
