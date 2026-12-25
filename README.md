@@ -1,46 +1,95 @@
 # vim-coolor
 
-**One coloring** for the files that hold data or markup: JSON, YAML, TOML,
-INI, .properties, .env, XML, HTML and SVG. Plus **brackets, quotes and tags
-closed as you type**.
+**30 original color themes** with a live preview and an editor to make your
+own, **one coloring** for data, markup and code files, and **brackets,
+quotes and tags closed as you type**. For every Vim from 8.0 on.
 
-![demo](assets/demo.gif)
+![choosing a theme](assets/themes.gif)
 
-- **The same colors in every format.** A key, a string, a number, a boolean
-  or a comment has the same color in JSON, YAML, TOML, INI and .env files.
-  Tags, attributes and values have the same colors in XML, HTML and SVG. Go
-  from a `package.json` to a `docker-compose.yml` without your eyes having
-  to adjust.
-- **Works with every color scheme.** The colors come from the standard
-  groups (`String`, `Number`, `Function`...) that every scheme defines.
-  Each color can also be changed, for every format at once or for just one.
-- **The details of each format**: YAML anchors, tags and blocks, TOML dates
-  and tables, JSON5 keys without quotes, wrong escapes in JSON, `${VARS}` in
-  .env files, CDATA and entities in XML, CSS and JavaScript inside HTML...
-- **Mistakes stand out**: a comment or a trailing comma in a plain JSON file,
-  a wrong escape like `\q`.
+- **30 themes, made to read code**: 20 dark and 10 light. Text has a
+  contrast of 7:1 or more, syntax colors 4.5:1 or more, and the seven syntax
+  colors share the same lightness and differ by their hue: none of them
+  shouts. Run `:Coolor`, move through the list, and your code takes the
+  colors of the theme under the cursor.
+- **Your own themes**: copy any theme and change its 17 colors or any
+  highlight group, with a live preview. Your themes are plain files in
+  `~/.vim/coolor/`.
+- **The same colors in every data format.** A key, a string, a number or a
+  comment has the same color in JSON, YAML, TOML, INI, .properties and .env
+  files; tags, attributes and values the same colors in XML, HTML and SVG.
+- **The same colors in every markup language.** A heading, bold text, a
+  link or a code block looks the same in Markdown, MDX, reStructuredText,
+  AsciiDoc, LaTeX, Org and MediaWiki.
+- **More than a hundred extensions of today**: Rust, TypeScript, Kotlin,
+  Swift, Vue, Svelte, Terraform, Nix, GraphQL, Prisma, CSV, logs... Vim 8.0
+  knows none of them. Where Vim has a syntax file, it is used; where it has
+  none, vim-coolor colors the language itself. Files get the right file type
+  (`.rs` is Rust, not Hercules; `.ts` is TypeScript, not XML).
 - **Brackets and quotes closed**: `(` `[` `{` `"` `'` insert the pair, the
   closing one is stepped over, `<BS>` deletes an empty pair, and `<CR>`
-  between `{}` opens an indented line. An apostrophe stays an apostrophe:
-  `don't`.
-- **Tags closed** in XML, HTML and SVG: `<item>` adds `</item>`, and `</`
-  completes the closing tag of the open element. Void elements (`<br>`,
-  `<img>`...), `<br/>`, comments, CSS and JavaScript are left alone.
-- **File types Vim 8.0 does not know**: JSON with comments (`tsconfig.json`,
-  `.eslintrc`...), JSON5, TOML, `.env`, `.editorconfig`.
+  between `{}` opens an indented line. An apostrophe stays an apostrophe.
+- **Tags closed** in XML, HTML, SVG and the HTML templates (Vue, Jinja,
+  Handlebars...): `<item>` adds `</item>`, and `</` completes the closing
+  tag of the open element.
+- **Works with every color scheme**: the colors of the files come from the
+  standard groups (`String`, `Number`, `Function`...).
 - **Works with [vim-tuner](https://github.com/Alexiisgrd/vim-tuner)**: the
-  options show up in `:Tuner`.
-- Works with **every Vim from 8.0.0000 on**. Tested on Vim 8.0.0000 and on
-  the latest Vim.
-- **Plain ASCII** files: nothing breaks, even on an old terminal.
+  theme and the options show up in `:Tuner`.
+- Works with **every Vim from 8.0.0000 on**, in the GUI and in 24-bit, 256,
+  16 and 8 color terminals. Tested on Vim 8.0.0000 and on the latest Vim.
+- **Plain ASCII** files and interface: nothing breaks, even on an old
+  terminal.
 
-## Screenshots
+## The themes
+
+Dark:
+
+![dark themes](assets/gallery-dark.png)
+
+Light:
+
+![light themes](assets/gallery-light.png)
+
+| Choosing a theme: `:Coolor` | Filtering: the light themes |
+| --- | --- |
+| ![picker](assets/picker.png) | ![filter](assets/filter.png) |
+
+| Editing the colors of a copy | Editing the groups |
+| --- | --- |
+| ![editor](assets/editor.png) | ![groups](assets/groups.png) |
+
+| Your theme, a plain file | What ends up in the vimrc |
+| --- | --- |
+| ![theme file](assets/theme-file.png) | ![vimrc](assets/vimrc.png) |
+
+| In vim-tuner | Vim 8.0.0000, 256 colors |
+| --- | --- |
+| ![tuner](assets/tuner-themes.png) | ![vim 8.0](assets/themes-vim80.png) |
+
+## The files
 
 The same settings in JSON, YAML and TOML: keys, strings, numbers, booleans,
-dates and comments get the same colors (theme: glacier from
-[vim-swatch](https://github.com/Alexiisgrd/vim-swatch)).
+dates and comments get the same colors.
 
 ![the same data in JSON, YAML and TOML](assets/same-data.png)
+
+Markdown, reStructuredText and Org: headings, bold, italic, code, links and
+lists in the same colors.
+
+![Markdown, rst and Org](assets/markup-languages.png)
+
+Rust and TypeScript on Vim 8.0.0, which has no syntax file for them:
+
+![Rust and TypeScript on Vim 8.0](assets/languages-vim80.png)
+
+Templates: HTML with the code of `{{ }}` and `{% %}` (Vue and Jinja, on Vim
+8.0.0):
+
+![Vue and Jinja](assets/templates.png)
+
+CSV with a color per column, Terraform, and logs:
+
+![CSV, Terraform and logs](assets/formats.png)
 
 XML and HTML share their colors, with the CSS and the JavaScript of the page:
 
@@ -54,26 +103,29 @@ With the color schemes that come with Vim (here `desert` and `morning`):
 
 ![desert and morning](assets/schemes.png)
 
-On Vim 8.0.0:
+Brackets, quotes and tags closed as you type:
 
-![Vim 8.0.0](assets/vim80.png)
+![brackets and tags](assets/demo.gif)
 
-## Formats
+## Languages
 
-| File type      | Files                                                        |
-| -------------- | ------------------------------------------------------------ |
-| `json`         | `*.json`, `*.geojson`, `*.webmanifest`, `.prettierrc`, `composer.lock`, `*.jsonl` |
-| `jsonc`        | `*.jsonc`, `tsconfig*.json`, `jsconfig*.json`, `.eslintrc`, `.babelrc`, `devcontainer.json` |
-| `json5`        | `*.json5`                                                    |
-| `yaml`         | `*.yaml`, `*.yml`                                            |
-| `toml`         | `*.toml`, `Cargo.lock`, `Pipfile`, `poetry.lock`, `uv.lock`  |
-| `dosini`, `cfg` | `*.ini`, `*.cfg`, `*.conf`...                               |
-| `editorconfig` | `.editorconfig`                                              |
-| `jproperties`  | `*.properties`                                               |
-| `dotenv`       | `.env`, `.env.*`, `*.env`                                    |
-| `xml`          | `*.xml`, `*.plist`, `*.xsd`, `*.rss`, `*.atom`, `*.kml`, `*.gpx`... |
-| `svg`          | `*.svg`                                                      |
-| `html`, `xhtml` | `*.html`, `*.htm`, `*.xhtml`                                |
+| Family | File types |
+| --- | --- |
+| Data | `json` `jsonc` `json5` `jsonl` `yaml` `toml` `dosini` `cfg` `editorconfig` `jproperties` `dotenv` `xml` `xsd` `xslt` `svg` `html` `xhtml` |
+| Markup | `markdown` `mdx` `rst` `asciidoc` `tex` `org` `mediawiki` |
+| Web, mobile | `typescript` (`.ts` `.mts` `.cts`) `typescriptreact` (`.tsx`) `dart` `swift` `kotlin` `stylus` |
+| Systems | `rust` `zig` `odin` `wat` |
+| Functional | `elm` `purescript` `idris2` `agda` `lean` `fsharp` `rescript` `reason` `elixir` |
+| Templates | `vue` `svelte` `astro` `handlebars` `mustache` `twig` `jinja` `ejs` `blade` `razor` `aspx` `velocity` `freemarker` `epuppet` `pug` `slim` |
+| Infrastructure | `terraform` `hcl` `nix` `dhall` `bicep` `cue` `jsonnet` `rego` `sentinel` `puppet` `meson` `sbt` |
+| Databases | `graphql` `prisma` `cypher` `cqlang` `dbml` |
+| Games, shaders | `gdscript` `gdshader` `gdresource` `glsl` `hlsl` `metal` `wgsl` |
+| Shells | `fish` `ps1` |
+| Other | `csv` `tsv` `log` `http` `gitignore` `gitattributes` `gomod` `gosum` `srt` `webvtt` `xcconfig` `solution` `thrift` |
+
+The extensions, and the files whose type is chosen by what they hold
+(`.lock`, `.config`, `.map`...), are listed in `:help coolor-detect`.
+Binary files (`.jar`, `.class`, `.wasm`, `.sqlite`...) are left alone.
 
 ## Installation
 
@@ -133,40 +185,65 @@ Then `:call dein#install()`.
 
 ### Manually
 
-Copy `plugin/`, `autoload/`, `ftdetect/`, `syntax/` and `doc/` into
-`~/.vim/` (or `vimfiles\` on Windows), then run `:helptags ~/.vim/doc`.
+Copy `plugin/`, `autoload/`, `colors/`, `ftdetect/`, `syntax/` and `doc/`
+into `~/.vim/` (or `vimfiles\` on Windows), then run `:helptags ~/.vim/doc`.
 
 Your vimrc needs `syntax on` and `filetype plugin indent on` (most vimrc files
 have them already).
 
 ## Usage
 
-Nothing to do: open a file of one of the formats.
+Open a file: it is colored, and brackets and tags close as you type.
 
-| Key, in insert mode | Action                                                  |
-| ------------------- | ------------------------------------------------------- |
-| `(` `[` `{`         | insert the pair (not before a word)                     |
-| `)` `]` `}`         | step over the closing character                         |
-| `"` `'`             | insert the pair, or step over the closing quote         |
-| `<BS>`              | in an empty pair, delete both                           |
-| `<CR>`              | between `{}` `[]` `()` or `<a></a>`, open a line between them |
-| `>`                 | XML/HTML/SVG: close the tag, `<a>` becomes `<a></a>`    |
-| `</`                | XML/HTML/SVG: complete the closing tag of the open element |
+| Command | Action |
+| --- | --- |
+| `:Coolor` | open the menu of the themes, with a live preview |
+| `:Coolor glacier` | use a theme directly (`<Tab>` completes the names) |
+| `:CoolorEdit` | edit a copy of the theme in use |
+| `:CoolorToggle` | turn the closing of brackets and tags off or on in the buffer |
 
-`:CoolorToggle` turns the closing of brackets, quotes and tags off (or on
-again) in the current buffer.
+The theme you choose is saved in a small block of your vimrc:
+
+```vim
+" >>> coolor >>> theme chosen with :Coolor (vim-coolor)
+let g:coolor_theme = 'glacier'
+silent! colorscheme coolor
+" <<< coolor <<<
+```
+
+| Key, in the menu | Action |
+| --- | --- |
+| `j` `k` | move, and preview the theme |
+| `/` | filter: a name, `dark`, `light`, `mine` |
+| `<CR>` | use the theme and save it in the vimrc |
+| `e` | edit a copy of the theme |
+| `i` `t` | italic comments, transparent background |
+| `q` | close and put the previous colors back |
+
+| Key, in insert mode | Action |
+| --- | --- |
+| `(` `[` `{` | insert the pair (not before a word) |
+| `)` `]` `}` | step over the closing character |
+| `"` `'` | insert the pair, or step over the closing quote |
+| `<BS>` | in an empty pair, delete both |
+| `<CR>` | between `{}` `[]` `()` or `<a></a>`, open a line between them |
+| `>` | XML, HTML, templates: close the tag, `<a>` becomes `<a></a>` |
+| `</` | XML, HTML, templates: complete the closing tag of the open element |
 
 ## Configuration
 
 ```vim
+let g:coolor_italic = 0          " no italic comments
+let g:coolor_transparent = 1     " the background of the terminal shows
 let g:coolor_syntax = 0          " keep Vim's syntax files, only close pairs and tags
 let g:coolor_pairs = 0           " do not close brackets and quotes
 let g:coolor_tags = 0            " do not close tags
 let g:coolor_detect = 0          " leave the detection of file types to Vim
 let g:coolor_skip = ['html']     " file types left entirely to Vim
+let g:coolor_fenced = ['python', 'sh']  " code blocks of Markdown in their colors
 ```
 
-To change a color, for every format or for one (put it before
+To change a color of the files, for every format or for one (put it before
 `colorscheme` in your vimrc):
 
 ```vim
@@ -177,12 +254,21 @@ augroup my_coolor
 augroup END
 ```
 
-The list of the groups and everything else is in `:help coolor`.
+Everything else is in `:help coolor`.
 
 With [vim-tuner](https://github.com/Alexiisgrd/vim-tuner), the options are
-in `:Tuner vim-coolor`, and a change applies to the open buffers at once:
+in `:Tuner vim-coolor`, and a change applies at once:
 
 ![vim-tuner](assets/tuner.png)
+
+## Coming from vim-swatch
+
+The themes were first a plugin of their own, vim-swatch, now part of
+vim-coolor: `:Swatch` is `:Coolor`, `colorscheme swatch` is `colorscheme
+coolor`, and `g:swatch_*` options still work. The first theme chosen with
+`:Coolor` replaces the vimrc block of vim-swatch. Move your own themes from
+`~/.vim/swatch/` to `~/.vim/coolor/` (and write `coolor#theme#define(` in
+them), then remove vim-swatch. See `:help coolor-swatch`.
 
 ## Running the tests
 
@@ -191,8 +277,10 @@ test/run.sh                 # with the vim in your PATH
 test/run.sh /path/to/vim    # with another Vim, e.g. a Vim 8.0.0000 build
 ```
 
-The tests check the colors of each format, the detection of the file types,
-and the closing of brackets, quotes and tags, typed in insert mode.
+The tests check the themes (readability of every theme, the menu, the
+editor, the vimrc block), the colors of each format and language, the
+detection of the file types, and the closing of brackets, quotes and tags,
+typed in insert mode.
 
 ## License
 
