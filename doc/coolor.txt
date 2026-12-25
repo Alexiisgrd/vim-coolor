@@ -1,0 +1,269 @@
+*coolor.txt*  One coloring for data and markup files, brackets and tags closed.
+
+Author:  Alexiisgrd
+License: MIT
+Requires: Vim 8.0 or later.
+
+==============================================================================
+CONTENTS                                                     *coolor-contents*
+
+    1. Introduction ............................. |coolor-intro|
+    2. Formats .................................. |coolor-formats|
+    3. Closing brackets and quotes .............. |coolor-pairs|
+    4. Closing tags ............................. |coolor-tags|
+    5. Commands ................................. |coolor-commands|
+    6. Options .................................. |coolor-options|
+    7. Colors ................................... |coolor-colors|
+    8. Groups of each format .................... |coolor-groups|
+    9. vim-tuner ................................ |coolor-tuner|
+
+==============================================================================
+1. INTRODUCTION                                                 *coolor-intro*
+
+vim-coolor makes the files that hold data or markup easy to read and to
+write:
+
+- one coloring for all of them: a key, a string, a number, a boolean or a
+  comment has the same color in JSON, YAML, TOML, INI, .properties and .env
+  files, and tags, attributes and values the same colors in XML, HTML and
+  SVG. It works with every color scheme: the colors come from the standard
+  groups (String, Number, Function...) that every scheme defines;
+- brackets and quotes closed as you type: ( [ { " ' (|coolor-pairs|);
+- in XML, HTML and SVG, tags closed as you type: <name> adds </name>, and
+  "</" completes the closing tag of the open element (|coolor-tags|);
+- file types for the formats Vim does not know or mixes up: JSON with
+  comments, JSON5, TOML, .env, .editorconfig (|coolor-formats|).
+
+Nothing to set: open a file of one of these formats.
+
+==============================================================================
+2. FORMATS                                                    *coolor-formats*
+
+File type      Files
+-------------  -------------------------------------------------------------
+json           *.json, *.geojson, *.webmanifest, .prettierrc, .stylelintrc,
+               composer.lock, *.jsonl
+jsonc          *.jsonc, tsconfig*.json, jsconfig*.json, .eslintrc,
+               .jshintrc, .babelrc, .swcrc, devcontainer.json
+               (JSON with // and /* */ comments)
+json5          *.json5 (keys without quotes, 'strings', hex numbers,
+               Infinity, NaN, trailing commas, comments)
+yaml           *.yaml, *.yml
+xml            *.xml, *.plist, *.xaml, *.xsd, *.wsdl, *.rss, *.atom,
+               *.kml, *.gpx
+svg            *.svg
+html, xhtml    *.html, *.htm, *.xhtml (with the CSS of <style> and the
+               JavaScript of <script> in the colors of Vim)
+toml           *.toml, Cargo.lock, Pipfile, poetry.lock, uv.lock
+dosini, cfg    *.ini, *.cfg, *.conf...
+editorconfig   .editorconfig
+jproperties    *.properties
+dotenv         .env, .env.*, *.env
+
+vim-coolor adds the files of the table that Vim 8.0 does not know, and gives
+the JSON files that allow comments (tsconfig.json, .eslintrc...) the type
+jsonc, so that their comments are not shown as errors. The names of the file
+types are the ones of recent Vims. Set |g:coolor_detect| to 0 to keep the
+detection of Vim.
+
+What is colored:
+
+JSON      keys, strings, escapes (a wrong escape such as \q is an error),
+          numbers, true/false, null, punctuation; in JSON a comment and a
+          trailing comma are errors, in JSONC and JSON5 they are not.
+YAML      keys (also quoted keys and keys of a list item), plain, quoted
+          and block (| and >) values, numbers, booleans (true, yes, on...),
+          null and ~, dates, anchors & and aliases *, tags !!str,
+          inline collections {a: 1, b: [x, y]}, comments, --- and ...
+TOML      [tables] and [[arrays of tables]], keys (also dotted keys and the
+          keys of inline tables), the four kinds of strings, numbers (hex,
+          octal, binary, 1_000, inf, nan), dates and times, booleans.
+INI       [sections], keys, = or :, numbers, booleans, values, ; and #
+          comments. In .properties files: escapes (\n, \u00e9) and values
+          continued on the next line with a backslash.
+.env      export, keys, values, "strings" with their ${VARIABLES} and
+          escapes, 'literal strings', numbers, booleans, comments.
+XML       tags, attributes, values, entities (&amp;), comments, <![CDATA[...]]>,
+          <?xml ...?> and <!DOCTYPE ...>; HTML in the same colors, with
+          attributes without quotes, and the tag names in any case.
+
+A file type that includes one of these (for example "php" or "markdown",
+which include the HTML syntax) keeps the syntax of Vim.
+
+==============================================================================
+3. CLOSING BRACKETS AND QUOTES                                  *coolor-pairs*
+
+In insert mode, in the buffers of the file types above:
+
+  (  [  {    insert the pair: (|) -- not before a word, so that "(" typed
+             before "word" gives "(word".
+  )  ]  }    step over the closing character when it is the next one.
+  "  '       insert the pair, or step over the closing quote. A single
+             quote after a letter is an apostrophe: "don't" stays as it is.
+  <BS>       between an empty pair, delete both: ( | ) -> |.
+  <CR>       between {} [] () or between <tag> and </tag>, open an empty
+             line between them, indented:
+               {|}   ->   {
+                            |
+                          }
+             When the completion menu is shown, <CR> accepts the item.
+             When the buffer already has its own <CR> mapping, vim-coolor
+             leaves it alone.
+
+The cursor moves with |i_CTRL-G_U|, so undo and "." work as usual.
+Set |g:coolor_pairs| to 0 to keep only the tags.
+
+==============================================================================
+4. CLOSING TAGS                                                  *coolor-tags*
+
+In XML, SVG, HTML and XHTML buffers:
+
+  >          at the end of an opening tag, add the closing tag after the
+             cursor: <item id="1">|</item>. Not for:
+             - a tag that closes itself: <br/>;
+             - the void elements of HTML: <br>, <img>, <input>, <meta>...;
+             - a ">" in a value: <a title="1 > 0">;
+             - comments, <![CDATA[...]]>, <?...?>, <!DOCTYPE ...>, CSS and
+               JavaScript;
+             - a tag already closed right after the cursor.
+  </         complete the closing tag of the innermost open element:
+               <list>
+                 <item>x</item>
+                 </|      ->      </list>|
+             Alone on its line, the closing tag is indented again by the
+             indent script of the file type. Typed just before a closing tag
+             that is already there, it steps over it.
+
+Set |g:coolor_tags| to 0 to keep only brackets and quotes.
+
+==============================================================================
+5. COMMANDS                                                 *coolor-commands*
+
+                                                              *:CoolorToggle*
+:CoolorToggle       Turn closing brackets, quotes and tags off, or on again,
+                    in the current buffer. The colors stay.
+
+==============================================================================
+6. OPTIONS                                                   *coolor-options*
+
+Put them in your vimrc. All are optional.
+
+                                                             *g:coolor_syntax*
+g:coolor_syntax     1 (default): use the coloring of vim-coolor.
+                    0: use the syntax files of Vim; closing brackets and tags
+                    still work. >
+                        let g:coolor_syntax = 0
+<
+                                                              *g:coolor_pairs*
+g:coolor_pairs      1 (default): close brackets and quotes. 0: do not.
+
+                                                               *g:coolor_tags*
+g:coolor_tags       1 (default): close tags in XML, HTML and SVG. 0: do not.
+
+                                                             *g:coolor_detect*
+g:coolor_detect     1 (default): detect the file types of |coolor-formats|.
+                    0: leave file types to Vim. Read when Vim starts.
+
+                                                               *g:coolor_skip*
+g:coolor_skip       A list of file types left entirely to Vim: no coloring
+                    and nothing closed. Default: []. >
+                        let g:coolor_skip = ['html', 'xhtml']
+<
+The changes made with vim-tuner (|coolor-tuner|) apply to the open buffers at
+once; otherwise, a change in the vimrc applies to the buffers opened next.
+
+==============================================================================
+7. COLORS                                                     *coolor-colors*
+
+Every format has its own groups (|coolor-groups|), linked to common groups,
+themselves linked to standard groups:
+
+  Common group     Standard group   Used for
+  ---------------  ---------------  -------------------------------------
+  coolorKey        Function         keys of JSON, YAML, TOML, INI, .env
+  coolorString     String           strings and values
+  coolorText       String           YAML blocks | >, XML CDATA
+  coolorEscape     SpecialChar      \n \u00e9, &amp;
+  coolorNumber     Number           numbers
+  coolorBoolean    Boolean          true false yes no on off
+  coolorNull       Constant         null ~
+  coolorDate       Constant         dates and times
+  coolorPunct      Delimiter        { } [ ] , : = < > -
+  coolorComment    Comment          comments
+  coolorTodo       Todo             TODO FIXME XXX NOTE HACK in comments
+  coolorError      Error            what is not valid (JSON comments...)
+  coolorSection    Title            [sections] of INI and TOML
+  coolorTag        Statement        tag names
+  coolorAttr       Type             attributes
+  coolorDirective  PreProc          <?xml?> <!DOCTYPE>, YAML tags, ---
+  coolorAnchor     Special          YAML anchors & and aliases *
+  coolorKeyword    Statement        export in .env files
+  coolorVariable   Special          ${VARIABLES} in .env files
+
+To change a color for every format, change a common group; for one format
+only, change its group. Use an autocommand, so that the change survives a
+change of color scheme: >
+
+    augroup my_coolor
+      autocmd!
+      " Keys in yellow everywhere
+      autocmd ColorScheme * highlight coolorKey ctermfg=178 guifg=#d7af00
+      " Booleans in YAML only, like keywords
+      autocmd ColorScheme * highlight link coolorYamlBoolean Keyword
+    augroup END
+<
+Put these lines before the ":colorscheme" line of your vimrc.
+
+==============================================================================
+8. GROUPS OF EACH FORMAT                                      *coolor-groups*
+
+Each one links to the common group shown after it.
+
+JSON, JSONC, JSON5 ~
+  coolorJsonKey Key, coolorJsonString String, coolorJsonEscape Escape,
+  coolorJsonBadEscape Error, coolorJsonNumber Number, coolorJsonBoolean
+  Boolean, coolorJsonNull Null, coolorJsonPunct Punct, coolorJsonComment
+  Comment, coolorJsonCommentError Error, coolorJsonTrailingComma Error.
+
+YAML ~
+  coolorYamlKey Key, coolorYamlFlowKey Key, coolorYamlPlain String,
+  coolorYamlFlowPlain String, coolorYamlString String, coolorYamlEscape
+  Escape, coolorYamlBlock Text, coolorYamlBlockHeader Punct,
+  coolorYamlNumber Number, coolorYamlBoolean Boolean, coolorYamlNull Null,
+  coolorYamlDate Date, coolorYamlAnchor Anchor, coolorYamlMerge Anchor,
+  coolorYamlTag Directive, coolorYamlDocument Directive,
+  coolorYamlDirective Directive, coolorYamlPunct Punct, coolorYamlComment
+  Comment.
+
+TOML ~
+  coolorTomlTable Section, coolorTomlKey Key, coolorTomlString String,
+  coolorTomlEscape Escape, coolorTomlBadEscape Error, coolorTomlNumber
+  Number, coolorTomlBoolean Boolean, coolorTomlDate Date, coolorTomlPunct
+  Punct, coolorTomlComment Comment.
+
+INI, .cfg, .editorconfig, .properties ~
+  coolorIniSection Section, coolorIniKey Key, coolorIniDelim Punct,
+  coolorIniValue String, coolorIniEscape Escape, coolorIniNumber Number,
+  coolorIniBoolean Boolean, coolorIniComment Comment.
+
+.env ~
+  coolorEnvExport Keyword, coolorEnvKey Key, coolorEnvExportedKey Key,
+  coolorEnvDelim Punct, coolorEnvValue String, coolorEnvString String,
+  coolorEnvEscape Escape, coolorEnvVar Variable, coolorEnvNumber Number,
+  coolorEnvBoolean Boolean, coolorEnvComment Comment.
+
+XML, SVG, HTML, XHTML ~
+  coolorXmlTagDelim Punct, coolorXmlTagName Tag, coolorXmlAttr Attr,
+  coolorXmlEqual Punct, coolorXmlValue String, coolorXmlEntity Escape,
+  coolorXmlComment Comment, coolorXmlCdata Text, coolorXmlDirective
+  Directive.
+
+==============================================================================
+9. VIM-TUNER                                                    *coolor-tuner*
+
+With vim-tuner (https://github.com/Alexiisgrd/vim-tuner), the options of
+|coolor-options| are in the ":Tuner" window, under "vim-coolor": a change
+applies at once to the open buffers and can be saved in the vimrc. vim-coolor
+does not need vim-tuner.
+
+ vim:tw=78:ts=8:ft=help:norl:
