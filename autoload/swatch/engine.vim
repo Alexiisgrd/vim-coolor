@@ -1,0 +1,230 @@
+" autoload/swatch/engine.vim - turn a palette into highlight groups
+" License: MIT (see LICENSE)
+
+let s:save_cpo = &cpo
+set cpo&vim
+
+" Group: [foreground role, background role, attributes]
+" Roles are the palette entries, plus the computed diff_* backgrounds.
+" 'NONE' means no color (the Normal background shows through).
+let s:groups = [
+      \ ['Normal', 'fg', 'bg', ''],
+      \ ['Comment', 'comment', 'NONE', 'italic'],
+      \ ['Constant', 'number', 'NONE', ''],
+      \ ['String', 'string', 'NONE', ''],
+      \ ['Character', 'string', 'NONE', ''],
+      \ ['Number', 'number', 'NONE', ''],
+      \ ['Boolean', 'number', 'NONE', ''],
+      \ ['Float', 'number', 'NONE', ''],
+      \ ['Identifier', 'fg', 'NONE', ''],
+      \ ['Function', 'func', 'NONE', ''],
+      \ ['Statement', 'keyword', 'NONE', ''],
+      \ ['Conditional', 'keyword', 'NONE', ''],
+      \ ['Repeat', 'keyword', 'NONE', ''],
+      \ ['Label', 'keyword', 'NONE', ''],
+      \ ['Operator', 'fg', 'NONE', ''],
+      \ ['Keyword', 'keyword', 'NONE', ''],
+      \ ['Exception', 'keyword', 'NONE', ''],
+      \ ['PreProc', 'preproc', 'NONE', ''],
+      \ ['Include', 'preproc', 'NONE', ''],
+      \ ['Define', 'preproc', 'NONE', ''],
+      \ ['Macro', 'preproc', 'NONE', ''],
+      \ ['PreCondit', 'preproc', 'NONE', ''],
+      \ ['Type', 'type', 'NONE', ''],
+      \ ['StorageClass', 'type', 'NONE', ''],
+      \ ['Structure', 'type', 'NONE', ''],
+      \ ['Typedef', 'type', 'NONE', ''],
+      \ ['Special', 'special', 'NONE', ''],
+      \ ['SpecialChar', 'special', 'NONE', ''],
+      \ ['Tag', 'func', 'NONE', ''],
+      \ ['Delimiter', 'fg', 'NONE', ''],
+      \ ['SpecialComment', 'special', 'NONE', ''],
+      \ ['Debug', 'warning', 'NONE', ''],
+      \ ['Underlined', 'func', 'NONE', 'underline'],
+      \ ['Ignore', 'line', 'NONE', ''],
+      \ ['Error', 'error', 'NONE', 'bold'],
+      \ ['Todo', 'accent', 'NONE', 'bold'],
+      \ ['LineNr', 'line', 'NONE', ''],
+      \ ['CursorLineNr', 'accent', 'bg_alt', 'bold'],
+      \ ['CursorLine', 'NONE', 'bg_alt', ''],
+      \ ['CursorColumn', 'NONE', 'bg_alt', ''],
+      \ ['ColorColumn', 'NONE', 'bg_alt', ''],
+      \ ['SignColumn', 'line', 'NONE', ''],
+      \ ['FoldColumn', 'line', 'NONE', ''],
+      \ ['Folded', 'comment', 'bg_alt', ''],
+      \ ['NonText', 'line', 'NONE', ''],
+      \ ['EndOfBuffer', 'line', 'NONE', ''],
+      \ ['SpecialKey', 'line', 'NONE', ''],
+      \ ['Conceal', 'comment', 'NONE', ''],
+      \ ['VertSplit', 'line', 'NONE', ''],
+      \ ['StatusLine', 'fg', 'bg_sel', 'bold'],
+      \ ['StatusLineNC', 'comment', 'bg_alt', ''],
+      \ ['TabLine', 'comment', 'bg_alt', ''],
+      \ ['TabLineFill', 'NONE', 'bg_alt', ''],
+      \ ['TabLineSel', 'fg', 'bg', 'bold'],
+      \ ['Pmenu', 'fg', 'bg_alt', ''],
+      \ ['PmenuSel', 'bg', 'accent', 'bold'],
+      \ ['PmenuSbar', 'NONE', 'bg_sel', ''],
+      \ ['PmenuThumb', 'NONE', 'line', ''],
+      \ ['WildMenu', 'bg', 'accent', 'bold'],
+      \ ['Visual', 'NONE', 'bg_sel', ''],
+      \ ['VisualNOS', 'NONE', 'bg_sel', ''],
+      \ ['Search', 'bg', 'accent', ''],
+      \ ['IncSearch', 'bg', 'warning', 'bold'],
+      \ ['MatchParen', 'accent', 'bg_sel', 'bold'],
+      \ ['QuickFixLine', 'NONE', 'bg_sel', 'bold'],
+      \ ['Title', 'accent', 'NONE', 'bold'],
+      \ ['Directory', 'func', 'NONE', ''],
+      \ ['ErrorMsg', 'error', 'NONE', 'bold'],
+      \ ['WarningMsg', 'warning', 'NONE', ''],
+      \ ['MoreMsg', 'ok', 'NONE', 'bold'],
+      \ ['ModeMsg', 'fg', 'NONE', 'bold'],
+      \ ['Question', 'ok', 'NONE', ''],
+      \ ['SpellBad', 'error', 'NONE', 'undercurl'],
+      \ ['SpellCap', 'warning', 'NONE', 'undercurl'],
+      \ ['SpellRare', 'special', 'NONE', 'undercurl'],
+      \ ['SpellLocal', 'type', 'NONE', 'undercurl'],
+      \ ['DiffAdd', 'NONE', 'diff_add', ''],
+      \ ['DiffChange', 'NONE', 'diff_change', ''],
+      \ ['DiffDelete', 'error', 'diff_delete', ''],
+      \ ['DiffText', 'NONE', 'diff_text', 'bold'],
+      \ ['diffAdded', 'ok', 'NONE', ''],
+      \ ['diffRemoved', 'error', 'NONE', ''],
+      \ ['diffChanged', 'warning', 'NONE', ''],
+      \ ['Cursor', 'bg', 'fg', ''],
+      \ ['lCursor', 'bg', 'fg', ''],
+      \ ]
+
+let s:links = [['StatusLineTerm', 'StatusLine'], ['StatusLineTermNC', 'StatusLineNC'],
+      \ ['CursorIM', 'Cursor'], ['ToolbarLine', 'TabLineFill'], ['ToolbarButton', 'TabLineSel']]
+
+" Default groups: {name: {'fg': role, 'bg': role, 'attr': attributes}}
+function! swatch#engine#groups() abort
+  let res = {}
+  for [name, fg, bg, attr] in s:groups
+    let res[name] = {'fg': fg, 'bg': bg, 'attr': attr}
+  endfor
+  return res
+endfunction
+
+function! swatch#engine#group_names() abort
+  return map(copy(s:groups), 'v:val[0]')
+endfunction
+
+" The palette plus the computed colors.
+function! swatch#engine#colors(palette) abort
+  let p = copy(a:palette)
+  let p.diff_add = swatch#color#blend(p.bg, p.ok, 0.22)
+  let p.diff_change = swatch#color#blend(p.bg, p.warning, 0.16)
+  let p.diff_delete = swatch#color#blend(p.bg, p.error, 0.22)
+  let p.diff_text = swatch#color#blend(p.bg, p.warning, 0.36)
+  return p
+endfunction
+
+" How many colors the terminal has: 'gui' (24 bits), 256, 16 or 8.
+function! s:mode() abort
+  if has('gui_running') || (exists('+termguicolors') && &termguicolors)
+    return 'gui'
+  endif
+  return &t_Co >= 256 ? 256 : &t_Co >= 16 ? 16 : 8
+endfunction
+
+function! s:cterm(hex, mode) abort
+  return a:mode ==# 'gui' || a:mode == 256 ? swatch#color#to256(a:hex)
+        \ : swatch#color#to16(a:hex, a:mode)
+endfunction
+
+" The terminal color number for {hex}, in the current color mode.
+function! swatch#engine#cterm(hex) abort
+  return s:cterm(a:hex, s:mode())
+endfunction
+
+" The ':highlight' command of one group.
+function! s:hi_command(name, spec, colors, mode, opts) abort
+  let cmd = 'highlight ' . a:name
+  for [key, role] in [['fg', a:spec.fg], ['bg', a:spec.bg]]
+    let hex = get(a:colors, role, '')
+    " Transparent: no background in the terminal for Normal and alike.
+    if key ==# 'bg' && a:opts.transparent && (role ==# 'bg' || a:name ==# 'Normal')
+          \ && a:mode !=# 'gui'
+      let hex = ''
+    endif
+    if hex ==# ''
+      let cmd .= ' gui' . key . '=NONE cterm' . key . '=NONE'
+    else
+      let cmd .= ' gui' . key . '=' . hex . ' cterm' . key . '=' . s:cterm(hex, a:mode)
+    endif
+  endfor
+  let attrs = filter(split(a:spec.attr, ','), 'v:val !=# ""')
+  if !a:opts.italic
+    call filter(attrs, 'v:val !=# "italic"')
+  endif
+  let gui = empty(attrs) ? 'NONE' : join(attrs, ',')
+  let term = map(copy(attrs), 'v:val ==# "undercurl" ? "underline" : v:val')
+  if !a:opts.cterm_italic
+    call filter(term, 'v:val !=# "italic"')
+  endif
+  let term = empty(term) ? 'NONE' : join(uniq(sort(term)), ',')
+  let cmd .= ' gui=' . gui . ' cterm=' . term . ' term=' . term
+  if a:spec.attr =~# 'undercurl'
+    let cmd .= ' guisp=' . get(a:colors, a:spec.fg, 'NONE')
+  endif
+  return cmd
+endfunction
+
+" All the ':highlight' commands of a theme.
+function! swatch#engine#commands(theme, ...) abort
+  let mode = a:0 ? a:1 : s:mode()
+  let colors = swatch#engine#colors(a:theme.palette)
+  let groups = swatch#engine#groups()
+  for [name, spec] in items(get(a:theme, 'groups', {}))
+    let groups[name] = extend(get(groups, name, {'fg': 'NONE', 'bg': 'NONE', 'attr': ''}),
+          \ spec)
+  endfor
+  let opts = {'italic': get(g:, 'swatch_italic', 1),
+        \ 'transparent': get(g:, 'swatch_transparent', 0)}
+  " Some old terminals show italic as reverse video: only use it when the
+  " terminal says it knows italic.
+  let opts.cterm_italic = opts.italic && exists('&t_ZH') && &t_ZH !=# ''
+  let res = []
+  for name in sort(keys(groups))
+    call add(res, s:hi_command(name, groups[name], colors, mode, opts))
+  endfor
+  for [from, to] in s:links
+    call add(res, 'highlight! link ' . from . ' ' . to)
+  endfor
+  return res
+endfunction
+
+" Apply a theme: {'background': 'dark'|'light', 'palette': {...}, 'groups': {...}}
+function! swatch#engine#apply(theme) abort
+  " Without g:colors_name, setting 'background' does not reload a scheme.
+  unlet! g:colors_name
+  if &background !=# a:theme.background
+    let &background = a:theme.background
+  endif
+  highlight clear
+  if exists('g:syntax_on')
+    syntax reset
+  endif
+  let cmds = swatch#engine#commands(a:theme)
+  let normal = filter(copy(cmds), 'v:val =~# "^highlight Normal "')
+  " Old Vims change 'background' when the Normal background is set, and
+  " guess wrong for colors 16-255: put it back before the other groups,
+  " because setting it also restores the default colors.
+  for cmd in normal
+    execute cmd
+  endfor
+  if &background !=# a:theme.background
+    let &background = a:theme.background
+  endif
+  for cmd in cmds
+    if cmd !~# '^highlight Normal '
+      execute cmd
+    endif
+  endfor
+  let g:colors_name = 'swatch'
+endfunction
+
+let &cpo = s:save_cpo
+unlet s:save_cpo
