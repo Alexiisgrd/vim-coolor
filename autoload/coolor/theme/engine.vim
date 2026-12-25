@@ -1,4 +1,4 @@
-" autoload/swatch/engine.vim - turn a palette into highlight groups
+" autoload/coolor/theme/engine.vim - turn a palette into highlight groups
 " License: MIT (see LICENSE)
 
 let s:save_cpo = &cpo
@@ -99,7 +99,7 @@ let s:links = [['StatusLineTerm', 'StatusLine'], ['StatusLineTermNC', 'StatusLin
       \ ['CursorIM', 'Cursor'], ['ToolbarLine', 'TabLineFill'], ['ToolbarButton', 'TabLineSel']]
 
 " Default groups: {name: {'fg': role, 'bg': role, 'attr': attributes}}
-function! swatch#engine#groups() abort
+function! coolor#theme#engine#groups() abort
   let res = {}
   for [name, fg, bg, attr] in s:groups
     let res[name] = {'fg': fg, 'bg': bg, 'attr': attr}
@@ -107,17 +107,17 @@ function! swatch#engine#groups() abort
   return res
 endfunction
 
-function! swatch#engine#group_names() abort
+function! coolor#theme#engine#group_names() abort
   return map(copy(s:groups), 'v:val[0]')
 endfunction
 
 " The palette plus the computed colors.
-function! swatch#engine#colors(palette) abort
+function! coolor#theme#engine#colors(palette) abort
   let p = copy(a:palette)
-  let p.diff_add = swatch#color#blend(p.bg, p.ok, 0.22)
-  let p.diff_change = swatch#color#blend(p.bg, p.warning, 0.16)
-  let p.diff_delete = swatch#color#blend(p.bg, p.error, 0.22)
-  let p.diff_text = swatch#color#blend(p.bg, p.warning, 0.36)
+  let p.diff_add = coolor#theme#color#blend(p.bg, p.ok, 0.22)
+  let p.diff_change = coolor#theme#color#blend(p.bg, p.warning, 0.16)
+  let p.diff_delete = coolor#theme#color#blend(p.bg, p.error, 0.22)
+  let p.diff_text = coolor#theme#color#blend(p.bg, p.warning, 0.36)
   return p
 endfunction
 
@@ -130,12 +130,12 @@ function! s:mode() abort
 endfunction
 
 function! s:cterm(hex, mode) abort
-  return a:mode ==# 'gui' || a:mode == 256 ? swatch#color#to256(a:hex)
-        \ : swatch#color#to16(a:hex, a:mode)
+  return a:mode ==# 'gui' || a:mode == 256 ? coolor#theme#color#to256(a:hex)
+        \ : coolor#theme#color#to16(a:hex, a:mode)
 endfunction
 
 " The terminal color number for {hex}, in the current color mode.
-function! swatch#engine#cterm(hex) abort
+function! coolor#theme#engine#cterm(hex) abort
   return s:cterm(a:hex, s:mode())
 endfunction
 
@@ -173,16 +173,16 @@ function! s:hi_command(name, spec, colors, mode, opts) abort
 endfunction
 
 " All the ':highlight' commands of a theme.
-function! swatch#engine#commands(theme, ...) abort
+function! coolor#theme#engine#commands(theme, ...) abort
   let mode = a:0 ? a:1 : s:mode()
-  let colors = swatch#engine#colors(a:theme.palette)
-  let groups = swatch#engine#groups()
+  let colors = coolor#theme#engine#colors(a:theme.palette)
+  let groups = coolor#theme#engine#groups()
   for [name, spec] in items(get(a:theme, 'groups', {}))
     let groups[name] = extend(get(groups, name, {'fg': 'NONE', 'bg': 'NONE', 'attr': ''}),
           \ spec)
   endfor
-  let opts = {'italic': get(g:, 'swatch_italic', 1),
-        \ 'transparent': get(g:, 'swatch_transparent', 0)}
+  let opts = {'italic': get(g:, 'coolor_italic', 1),
+        \ 'transparent': get(g:, 'coolor_transparent', 0)}
   " Some old terminals show italic as reverse video: only use it when the
   " terminal says it knows italic.
   let opts.cterm_italic = opts.italic && exists('&t_ZH') && &t_ZH !=# ''
@@ -197,7 +197,7 @@ function! swatch#engine#commands(theme, ...) abort
 endfunction
 
 " Apply a theme: {'background': 'dark'|'light', 'palette': {...}, 'groups': {...}}
-function! swatch#engine#apply(theme) abort
+function! coolor#theme#engine#apply(theme) abort
   " Without g:colors_name, setting 'background' does not reload a scheme.
   unlet! g:colors_name
   if &background !=# a:theme.background
@@ -207,7 +207,7 @@ function! swatch#engine#apply(theme) abort
   if exists('g:syntax_on')
     syntax reset
   endif
-  let cmds = swatch#engine#commands(a:theme)
+  let cmds = coolor#theme#engine#commands(a:theme)
   let normal = filter(copy(cmds), 'v:val =~# "^highlight Normal "')
   " Old Vims change 'background' when the Normal background is set, and
   " guess wrong for colors 16-255: put it back before the other groups,
@@ -223,7 +223,7 @@ function! swatch#engine#apply(theme) abort
       execute cmd
     endif
   endfor
-  let g:colors_name = 'swatch'
+  let g:colors_name = 'coolor'
 endfunction
 
 let &cpo = s:save_cpo

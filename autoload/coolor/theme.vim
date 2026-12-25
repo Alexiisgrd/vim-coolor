@@ -1,4 +1,4 @@
-" autoload/swatch.vim - pick, customize and create color themes
+" autoload/coolor/theme.vim - pick, customize and create color themes
 " License: MIT (see LICENSE)
 "
 " Only features available in Vim 8.0.0000 are used here. Vim 8.0 has no
@@ -9,7 +9,7 @@
 let s:save_cpo = &cpo
 set cpo&vim
 
-let s:bufname = '[Swatch]'
+let s:bufname = '[Coolor]'
 let s:user = {}
 let s:st = {}
 let s:loaded = 0
@@ -17,29 +17,29 @@ let s:applying = 0
 
 " ----------------------------------------------------------------- themes
 
-" Called by the files of your themes (see :help swatch-files).
-function! swatch#define(name, spec) abort
+" Called by the files of your themes (see :help coolor-files).
+function! coolor#theme#define(name, spec) abort
   let s:user[a:name] = a:spec
 endfunction
 
 function! s:load_user(force) abort
   if a:force || !s:loaded
     let s:user = {}
-    call swatch#store#load()
+    call coolor#theme#store#load()
     let s:loaded = 1
   endif
 endfunction
 
 function! s:is_builtin(name) abort
-  return has_key(swatch#themes#builtin(), a:name)
+  return has_key(coolor#theme#themes#builtin(), a:name)
 endfunction
 
 " A theme ready to apply: {'name', 'base', 'background', 'palette',
 " 'groups', 'custom'}, or {} when there is no such theme. A theme of yours
 " takes the colors it does not give from its base theme.
-function! swatch#theme(name) abort
+function! coolor#theme#theme(name) abort
   call s:load_user(0)
-  let builtin = swatch#themes#builtin()
+  let builtin = coolor#theme#themes#builtin()
   if has_key(s:user, a:name)
     let spec = s:user[a:name]
     let base = get(spec, 'base', '')
@@ -62,23 +62,23 @@ function! swatch#theme(name) abort
 endfunction
 
 " The names of all the themes: the built-in ones, then yours.
-function! swatch#names() abort
+function! coolor#theme#names() abort
   call s:load_user(0)
-  return sort(keys(swatch#themes#builtin())) + sort(filter(keys(s:user), '!s:is_builtin(v:val)'))
+  return sort(keys(coolor#theme#themes#builtin())) + sort(filter(keys(s:user), '!s:is_builtin(v:val)'))
 endfunction
 
-" Called by colors/swatch.vim: apply g:swatch_theme.
-function! swatch#load_current() abort
+" Called by colors/coolor.vim: apply g:coolor_theme.
+function! coolor#theme#load_current() abort
   if s:applying
     return
   endif
-  let name = get(g:, 'swatch_theme', 'ember')
-  let theme = swatch#theme(name)
+  let name = get(g:, 'coolor_theme', 'ember')
+  let theme = coolor#theme#theme(name)
   if empty(theme)
     echohl WarningMsg
-    echomsg 'Swatch: unknown theme "' . name . '", using "ember"'
+    echomsg 'Coolor: unknown theme "' . name . '", using "ember"'
     echohl None
-    let theme = swatch#theme('ember')
+    let theme = coolor#theme#theme('ember')
   endif
   call s:apply(theme)
 endfunction
@@ -86,31 +86,31 @@ endfunction
 function! s:apply(theme) abort
   let s:applying = 1
   try
-    call swatch#engine#apply(a:theme)
+    call coolor#theme#engine#apply(a:theme)
   finally
     let s:applying = 0
   endtry
 endfunction
 
 " Use a theme: apply it, and save it in the vimrc when {save} is set.
-function! swatch#use(name, save) abort
-  if empty(swatch#theme(a:name))
-    echohl ErrorMsg | echomsg 'Swatch: unknown theme "' . a:name . '"' | echohl None
+function! coolor#theme#use(name, save) abort
+  if empty(coolor#theme#theme(a:name))
+    echohl ErrorMsg | echomsg 'Coolor: unknown theme "' . a:name . '"' | echohl None
     return ''
   endif
-  let g:swatch_theme = a:name
-  colorscheme swatch
-  return a:save ? swatch#store#write_vimrc() : ''
+  let g:coolor_theme = a:name
+  colorscheme coolor
+  return a:save ? coolor#theme#store#write_vimrc() : ''
 endfunction
 
-" Called by vim-tuner when it changes an option of Swatch (see the
-" g:tuner_registry entry in plugin/swatch.vim).
-function! swatch#tuner_changed(key, value) abort
-  if exists('g:swatch_theme') || a:key ==# 'g:swatch_theme'
-    colorscheme swatch
+" Called by vim-tuner when it changes an option of Coolor (see the
+" g:tuner_registry entry in plugin/coolor.vim).
+function! coolor#theme#tuner_changed(key, value) abort
+  if exists('g:coolor_theme') || a:key ==# 'g:coolor_theme'
+    colorscheme coolor
   endif
-  let err = swatch#store#write_vimrc()
-  return err ==# '' ? 'Saved in the vim-swatch block of the vimrc' : 'Error: ' . err
+  let err = coolor#theme#store#write_vimrc()
+  return err ==# '' ? 'Saved in the vim-coolor block of the vimrc' : 'Error: ' . err
 endfunction
 
 " -------------------------------------------------------- roles and preview
@@ -212,20 +212,20 @@ endfunction
 " ------------------------------------------------------------------ window
 
 function! s:highlights() abort
-  highlight default link SwatchBorder   LineNr
-  highlight default link SwatchTitle    Title
-  highlight default link SwatchLevel    Search
-  highlight default link SwatchFilter   Question
-  highlight default link SwatchSelected Visual
-  highlight default link SwatchDetail   Comment
-  highlight default link SwatchMessage  WarningMsg
-  highlight default link SwatchHint     Comment
-  highlight default link SwatchMark     Title
-  highlight default link SwatchWarn     ErrorMsg
-  highlight default link SwatchDim      Comment
-  highlight default SwatchCursor term=reverse cterm=reverse gui=reverse
+  highlight default link CoolorMenuBorder   LineNr
+  highlight default link CoolorMenuTitle    Title
+  highlight default link CoolorMenuLevel    Search
+  highlight default link CoolorMenuFilter   Question
+  highlight default link CoolorMenuSelected Visual
+  highlight default link CoolorMenuDetail   Comment
+  highlight default link CoolorMenuMessage  WarningMsg
+  highlight default link CoolorMenuHint     Comment
+  highlight default link CoolorMenuMark     Title
+  highlight default link CoolorMenuWarn     ErrorMsg
+  highlight default link CoolorMenuDim      Comment
+  highlight default CoolorMenuCursor term=reverse cterm=reverse gui=reverse
   " The inside of the box hides the syntax of the code under it.
-  let cmd = 'highlight SwatchBox'
+  let cmd = 'highlight CoolorMenuBox'
   for [mode, key] in [['gui', 'guifg'], ['gui', 'guibg'], ['cterm', 'ctermfg'], ['cterm', 'ctermbg']]
     let v = synIDattr(synIDtrans(hlID('Normal')), key =~# 'fg$' ? 'fg#' : 'bg#', mode)
     let cmd .= ' ' . key . '=' . (v ==# '' || v ==# '-1' ? 'NONE' : v)
@@ -235,9 +235,9 @@ endfunction
 
 " A highlight group that shows {hex} as a background color.
 function! s:chip(hex) abort
-  let name = 'SwatchChip' . a:hex[1 :]
+  let name = 'CoolorMenuChip' . a:hex[1 :]
   if !hlexists(name) || synIDattr(hlID(name), 'bg#', 'gui') ==# ''
-    execute 'highlight ' . name . ' guibg=' . a:hex . ' ctermbg=' . swatch#engine#cterm(a:hex)
+    execute 'highlight ' . name . ' guibg=' . a:hex . ' ctermbg=' . coolor#theme#engine#cterm(a:hex)
   endif
   return name
 endfunction
@@ -322,11 +322,11 @@ endfunction
 function! s:refresh_items() abort
   let st = s:st
   if st.page ==# 'themes'
-    let all = map(swatch#names(), '{"name": v:val}')
+    let all = map(coolor#theme#names(), '{"name": v:val}')
   elseif st.page ==# 'colors'
-    let all = map(copy(swatch#themes#roles()), '{"role": v:val}')
+    let all = map(copy(coolor#theme#themes#roles()), '{"role": v:val}')
   else
-    let all = map(swatch#engine#group_names(), '{"group": v:val}')
+    let all = map(coolor#theme#engine#group_names(), '{"group": v:val}')
   endif
   if st.filter !=# ''
     let f = tolower(st.filter)
@@ -338,14 +338,14 @@ endfunction
 
 function! s:item_words(item) abort
   if has_key(a:item, 'name')
-    let t = swatch#theme(a:item.name)
+    let t = coolor#theme#theme(a:item.name)
     return a:item.name . ' ' . t.background . (t.custom ? ' mine' : '')
   endif
   return has_key(a:item, 'role') ? a:item.role : a:item.group
 endfunction
 
 function! s:group_spec(name) abort
-  let spec = copy(get(swatch#engine#groups(), a:name, {'fg': 'NONE', 'bg': 'NONE', 'attr': ''}))
+  let spec = copy(get(coolor#theme#engine#groups(), a:name, {'fg': 'NONE', 'bg': 'NONE', 'attr': ''}))
   return extend(spec, get(s:st.draft.groups, a:name, {}))
 endfunction
 
@@ -353,13 +353,13 @@ endfunction
 function! s:row(item, width) abort
   let st = s:st
   if has_key(a:item, 'name')
-    let t = swatch#theme(a:item.name)
-    let current = get(g:, 'swatch_theme', '') ==# a:item.name
-    let hls = [['SwatchMark', 0, current ? 1 : 0]]
+    let t = coolor#theme#theme(a:item.name)
+    let current = get(g:, 'coolor_theme', '') ==# a:item.name
+    let hls = [['CoolorMenuMark', 0, current ? 1 : 0]]
     if a:width >= 56
       let text = (current ? '= ' : '  ') . s:fit(s:cut(a:item.name, 16), 16) . ' '
             \ . s:fit(t.background, 6) . s:fit(t.custom ? 'mine' : '', 5)
-      call add(hls, ['SwatchDim', 19, 11])
+      call add(hls, ['CoolorMenuDim', 19, 11])
       let roles = ['bg', 'fg'] + s:syntax_roles
     else
       " Narrow: the name, then the background and the syntax colors.
@@ -377,13 +377,13 @@ function! s:row(item, width) abort
   elseif has_key(a:item, 'role')
     let role = a:item.role
     let hex = st.draft.palette[role]
-    let base = swatch#theme(st.draft.from)
+    let base = coolor#theme#theme(st.draft.from)
     let changed = !empty(base) && get(base.palette, role, '') !=# hex
     let text = (changed ? '* ' : '  ') . s:fit(role, 10) . '    ' . hex
-    let hls = [['SwatchMark', 0, changed ? 1 : 0], [s:chip(hex), 13, 2]]
+    let hls = [['CoolorMenuMark', 0, changed ? 1 : 0], [s:chip(hex), 13, 2]]
     let info = s:contrast_info(role)
     if info[0] !=# ''
-      let hls += [[info[1] ? 'SwatchWarn' : 'SwatchDim', strlen(text) + 2, strlen(info[0])]]
+      let hls += [[info[1] ? 'CoolorMenuWarn' : 'CoolorMenuDim', strlen(text) + 2, strlen(info[0])]]
       let text .= '  ' . info[0]
     endif
     return [text, hls]
@@ -397,7 +397,7 @@ function! s:row(item, width) abort
     let text = (changed ? '* ' : '  ') . s:fit(a:item.group, 13) . ' '
           \ . s:fit(spec.fg, 8) . ' ' . s:fit(spec.bg, 8) . ' ' . spec.attr
   endif
-  return [text, [['SwatchMark', 0, changed ? 1 : 0], [a:item.group, 2, strlen(a:item.group)]]]
+  return [text, [['CoolorMenuMark', 0, changed ? 1 : 0], [a:item.group, 2, strlen(a:item.group)]]]
 endfunction
 
 " ['7.1:1', too low] for a role of the palette being edited.
@@ -406,10 +406,10 @@ function! s:contrast_info(role) abort
   if index(['bg', 'bg_alt'], a:role) >= 0
     return ['', 0]
   elseif a:role ==# 'bg_sel'
-    let c = swatch#color#contrast(p.fg, p.bg_sel)
+    let c = coolor#theme#color#contrast(p.fg, p.bg_sel)
     return [printf('%.1f:1 with fg', c), c < 4.5]
   endif
-  let c = swatch#color#contrast(p[a:role], p.bg)
+  let c = coolor#theme#color#contrast(p[a:role], p.bg)
   let need = a:role ==# 'fg' ? 7.0 : a:role ==# 'comment' ? 3.0 : a:role ==# 'line' ? 2.0 : 4.5
   return [printf('%.1f:1', c), c < need]
 endfunction
@@ -422,17 +422,17 @@ function! s:details(width) abort
   endif
   let item = st.items[st.sel]
   if has_key(item, 'name')
-    let t = swatch#theme(item.name)
+    let t = coolor#theme#theme(item.name)
     let p = t.palette
     let worst = 21.0
     for role in s:syntax_roles
-      let c = swatch#color#contrast(p[role], p.bg)
+      let c = coolor#theme#color#contrast(p[role], p.bg)
       let worst = c < worst ? c : worst
     endfor
     let from = t.custom ? 'yours' . (t.base !=# '' ? ', based on ' . t.base : '')
-          \ . ' (' . fnamemodify(swatch#store#file(t.name), ':~') . ')' : 'comes with vim-swatch'
+          \ . ' (' . fnamemodify(coolor#theme#store#file(t.name), ':~') . ')' : 'comes with vim-coolor'
     return [s:cut(toupper(t.background[0]) . t.background[1 :] . ' theme, ' . from, a:width),
-          \ printf('Contrast: text %.1f:1, syntax %.1f:1 or more', swatch#color#contrast(p.fg, p.bg), worst)]
+          \ printf('Contrast: text %.1f:1, syntax %.1f:1 or more', coolor#theme#color#contrast(p.fg, p.bg), worst)]
   elseif has_key(item, 'role')
     let role = item.role
     let line2 = ''
@@ -441,7 +441,7 @@ function! s:details(width) abort
       let best = 9.0
       for other in s:syntax_roles
         if other !=# role
-          let d = swatch#color#distance(st.draft.palette[role], st.draft.palette[other])
+          let d = coolor#theme#color#distance(st.draft.palette[role], st.draft.palette[other])
           if d < best
             let best = d
             let near = other
@@ -490,21 +490,21 @@ function! s:render() abort
   let st.offset = max([0, min([st.offset, len(st.items) - g.rows])])
 
   if st.page ==# 'themes'
-    let title = ' Swatch '
+    let title = ' Coolor '
     let level = ' THEMES '
   else
-    let title = ' Swatch: ' . st.draft.name . (st.modified ? ' (modified)' : '') . ' '
+    let title = ' Coolor: ' . st.draft.name . (st.modified ? ' (modified)' : '') . ' '
     let level = st.page ==# 'colors' ? ' COLORS ' : ' GROUPS '
   endif
   let box = [s:border(title, level, g.w)]
-  let hls = [['SwatchTitle', 0, 2, strlen(title)],
-        \ ['SwatchLevel', 0, g.w - 2 - strlen(level), strlen(level)]]
+  let hls = [['CoolorMenuTitle', 0, 2, strlen(title)],
+        \ ['CoolorMenuLevel', 0, g.w - 2 - strlen(level), strlen(level)]]
   if st.filtering || st.filter !=# ''
     call add(box, '| ' . s:fit('/ ' . st.filter, inner) . ' |')
-    call add(hls, ['SwatchFilter', 1, 2, 1])
+    call add(hls, ['CoolorMenuFilter', 1, 2, 1])
   else
     call add(box, '| ' . s:fit('/ to filter', inner) . ' |')
-    call add(hls, ['SwatchHint', 1, 2, 11])
+    call add(hls, ['CoolorMenuHint', 1, 2, 11])
   endif
   call add(box, '+' . repeat('-', g.w - 2) . '+')
   for i in range(g.rows)
@@ -514,11 +514,11 @@ function! s:render() abort
       let [text, parts] = s:row(st.items[idx], inner)
       let text = s:fit(text, inner)
       if idx == st.sel
-        call add(hls, ['SwatchSelected', len(box), 1, strlen(text) + 2])
+        call add(hls, ['CoolorMenuSelected', len(box), 1, strlen(text) + 2])
       endif
       for [group, start, len] in parts
         " On the selected row only the color chips keep their own colors.
-        if idx != st.sel || group =~# '^SwatchChip'
+        if idx != st.sel || group =~# '^CoolorMenuChip'
           call add(hls, [group, len(box), 2 + start, min([len, strlen(text) - start])])
         endif
       endfor
@@ -527,7 +527,7 @@ function! s:render() abort
   endfor
   call add(box, '+' . repeat('-', g.w - 2) . '+')
   for line in s:details(inner)
-    call add(hls, ['SwatchDetail', len(box), 2, strlen(s:fit(line, inner))])
+    call add(hls, ['CoolorMenuDetail', len(box), 2, strlen(s:fit(line, inner))])
     call add(box, '| ' . s:fit(line, inner) . ' |')
   endfor
   if g.preview
@@ -553,7 +553,7 @@ function! s:render() abort
   if st.message !=# ''
     let left = ' ' . s:cut(st.message, g.w - 8) . ' '
     call add(box, s:border(left, '', g.w))
-    call add(hls, ['SwatchMessage', len(box) - 1, 2, strlen(left)])
+    call add(hls, ['CoolorMenuMessage', len(box) - 1, 2, strlen(left)])
   else
     let left = ' ' . (empty(st.items) ? 0 : st.sel + 1) . '/' . len(st.items) . ' '
     let hints = s:hints()
@@ -600,18 +600,18 @@ function! s:render() abort
       call add(border, [lnum, cols[i] + strlen(box[i]) - 1, 1])
     endif
   endfor
-  call s:hl('SwatchBox', inside, 10)
-  call s:hl('SwatchBorder', border, 11)
+  call s:hl('CoolorMenuBox', inside, 10)
+  call s:hl('CoolorMenuBorder', border, 11)
   for [group, i, col, len] in hls
     if i < len(cols)
-      let prio = group ==# 'CursorLine' ? 11 : group ==# 'SwatchSelected' ? 13
-            \ : group =~# '^SwatchChip' ? 14 : 12
+      let prio = group ==# 'CursorLine' ? 11 : group ==# 'CoolorMenuSelected' ? 13
+            \ : group =~# '^CoolorMenuChip' ? 14 : 12
       call s:hl(group, [[g.top + i + 1, cols[i] + col, len]], prio)
     endif
   endfor
   if st.filtering && len(cols) > 1
     let col = cols[1] + 4 + strlen(st.filter)
-    call s:hl('SwatchCursor', [[g.top + 2, col, 1]], 14)
+    call s:hl('CoolorMenuCursor', [[g.top + 2, col, 1]], 14)
     call cursor(g.top + 2, col)
   elseif len(cols) > 3 + st.sel - st.offset
     call cursor(g.top + 4 + st.sel - st.offset, cols[0] + 2)
@@ -624,7 +624,7 @@ endfunction
 function! s:preview_selected() abort
   let st = s:st
   if st.page ==# 'themes' && !empty(st.items)
-    call s:apply(swatch#theme(st.items[st.sel].name))
+    call s:apply(coolor#theme#theme(st.items[st.sel].name))
   elseif st.page !=# 'themes'
     call s:apply(st.draft)
   endif
@@ -655,7 +655,7 @@ endfunction
 " Start editing a copy of the theme {name}.
 function! s:edit(name) abort
   let st = s:st
-  let t = swatch#theme(a:name)
+  let t = coolor#theme#theme(a:name)
   let st.draft = {'name': t.custom ? t.name : 'my-' . t.name,
         \ 'from': t.name, 'base': t.custom && t.base !=# '' ? t.base : t.name,
         \ 'custom': t.custom, 'background': t.background,
@@ -691,7 +691,7 @@ function! s:set_color(role, hex) abort
 endfunction
 
 function! s:adjust(role, dl, dc, dh) abort
-  call s:set_color(a:role, swatch#color#adjust(s:st.draft.palette[a:role], a:dl, a:dc, a:dh))
+  call s:set_color(a:role, coolor#theme#color#adjust(s:st.draft.palette[a:role], a:dl, a:dc, a:dh))
 endfunction
 
 function! s:type_color(role) abort
@@ -700,7 +700,7 @@ function! s:type_color(role) abort
     return
   endif
   let answer = substitute(answer, '^\s*#\=\(\x\{6}\)\s*$', '#\1', '')
-  if !swatch#color#valid(answer)
+  if !coolor#theme#color#valid(answer)
     let s:st.message = 'Error: "' . answer . '" is not a color like #1a2b3c'
     return
   endif
@@ -714,7 +714,7 @@ function! s:change_group(name, what, delta) abort
   let st = s:st
   let spec = s:group_spec(a:name)
   if a:what ==# 'fg' || a:what ==# 'bg'
-    let choices = ['NONE'] + swatch#themes#roles()
+    let choices = ['NONE'] + coolor#theme#themes#roles()
     let i = index(choices, spec[a:what])
     let spec[a:what] = choices[(i + a:delta + len(choices)) % len(choices)]
   else
@@ -734,7 +734,7 @@ endfunction
 
 function! s:reset_item(item) abort
   let st = s:st
-  let base = swatch#theme(st.draft.from)
+  let base = coolor#theme#theme(st.draft.from)
   if has_key(a:item, 'role')
     call s:set_color(a:item.role, base.palette[a:item.role])
   elseif has_key(st.draft.groups, a:item.group)
@@ -760,7 +760,7 @@ function! s:save_draft() abort
     return
   endif
   if s:is_builtin(name)
-    let st.message = 'Error: "' . name . '" comes with vim-swatch: choose another name'
+    let st.message = 'Error: "' . name . '" comes with vim-coolor: choose another name'
     return
   endif
   if has_key(s:user, name) && name !=# st.draft.from
@@ -770,20 +770,20 @@ function! s:save_draft() abort
   let theme = {'base': st.draft.base ==# name ? '' : st.draft.base,
         \ 'background': st.draft.background,
         \ 'palette': st.draft.palette, 'groups': st.draft.groups}
-  let err = swatch#store#save(name, theme)
+  let err = coolor#theme#store#save(name, theme)
   if err !=# ''
     let st.message = 'Error: ' . err
     return
   endif
-  call swatch#define(name, deepcopy(theme))
+  call coolor#theme#define(name, deepcopy(theme))
   let st.draft.name = name
   let st.draft.from = name
   let st.draft.custom = 1
   let st.modified = 0
-  let g:swatch_theme = name
+  let g:coolor_theme = name
   let st.chosen = name
-  let err = swatch#store#write_vimrc()
-  let st.message = err ==# '' ? 'Saved ' . fnamemodify(swatch#store#file(name), ':~')
+  let err = coolor#theme#store#write_vimrc()
+  let st.message = err ==# '' ? 'Saved ' . fnamemodify(coolor#theme#store#file(name), ':~')
         \ . ' and chose it' : 'Error: ' . err
 endfunction
 
@@ -792,16 +792,16 @@ function! s:delete_theme(name) abort
   if !s:confirm('Delete your theme ' . a:name . '?')
     return
   endif
-  let base = get(swatch#theme(a:name), 'base', '')
-  if !swatch#store#delete(a:name)
-    let st.message = 'Error: cannot delete ' . swatch#store#file(a:name)
+  let base = get(coolor#theme#theme(a:name), 'base', '')
+  if !coolor#theme#store#delete(a:name)
+    let st.message = 'Error: cannot delete ' . coolor#theme#store#file(a:name)
     return
   endif
   call remove(s:user, a:name)
-  if get(g:, 'swatch_theme', '') ==# a:name
-    let g:swatch_theme = s:is_builtin(base) ? base : 'ember'
-    let st.chosen = g:swatch_theme
-    call swatch#store#write_vimrc()
+  if get(g:, 'coolor_theme', '') ==# a:name
+    let g:coolor_theme = s:is_builtin(base) ? base : 'ember'
+    let st.chosen = g:coolor_theme
+    call coolor#theme#store#write_vimrc()
   endif
   let st.message = 'Deleted ' . a:name
   call s:refresh_items()
@@ -809,11 +809,11 @@ function! s:delete_theme(name) abort
 endfunction
 
 function! s:toggle_option(name) abort
-  let g:{a:name} = !get(g:, a:name, a:name ==# 'swatch_italic' ? 1 : 0)
+  let g:{a:name} = !get(g:, a:name, a:name ==# 'coolor_italic' ? 1 : 0)
   call s:preview_selected()
-  let err = swatch#store#write_vimrc()
+  let err = coolor#theme#store#write_vimrc()
   let s:st.message = err !=# '' ? 'Error: ' . err
-        \ : substitute(a:name, 'swatch_', '', '') . ': ' . (g:{a:name} ? 'on' : 'off') . ' (saved)'
+        \ : substitute(a:name, 'coolor_', '', '') . ': ' . (g:{a:name} ? 'on' : 'off') . ' (saved)'
 endfunction
 
 " -------------------------------------------------------------- main loop
@@ -888,15 +888,15 @@ function! s:loop() abort
       elseif key ==# 'e' || key ==# 'n' || key ==# "\<Tab>"
         call s:edit(item.name)
       elseif key ==# 'D'
-        if swatch#theme(item.name).custom
+        if coolor#theme#theme(item.name).custom
           call s:delete_theme(item.name)
         else
-          let st.message = item.name . ' comes with vim-swatch and cannot be deleted'
+          let st.message = item.name . ' comes with vim-coolor and cannot be deleted'
         endif
       elseif key ==# 'i'
-        call s:toggle_option('swatch_italic')
+        call s:toggle_option('coolor_italic')
       elseif key ==# 't'
-        call s:toggle_option('swatch_transparent')
+        call s:toggle_option('coolor_transparent')
       endif
     else
       if key ==# 'q' || key ==# "\<Esc>" || key ==# "\<C-c>"
@@ -905,7 +905,7 @@ function! s:loop() abort
           call s:refresh_items()
         else
           call s:leave_editor()
-          " Opened with :SwatchEdit: leaving the editor closes the menu.
+          " Opened with :CoolorEdit: leaving the editor closes the menu.
           if st.page ==# 'themes' && get(st, 'direct', 0)
             return ''
           endif
@@ -958,18 +958,18 @@ endfunction
 " ------------------------------------------------------------------- open
 
 " Open the menu. With {name}, edit a copy of that theme directly.
-function! swatch#open(name, edit) abort
+function! coolor#theme#open(name, edit) abort
   if getcmdwintype() !=# ''
-    echohl ErrorMsg | echo 'Swatch: not available in the command-line window' | echohl None
+    echohl ErrorMsg | echo 'Coolor: not available in the command-line window' | echohl None
     return
   endif
   call s:load_user(1)
-  if a:name !=# '' && empty(swatch#theme(a:name))
-    echohl ErrorMsg | echo 'Swatch: unknown theme "' . a:name . '"' | echohl None
+  if a:name !=# '' && empty(coolor#theme#theme(a:name))
+    echohl ErrorMsg | echo 'Coolor: unknown theme "' . a:name . '"' | echohl None
     return
   endif
   if a:name !=# '' && !a:edit
-    call swatch#use(a:name, 1)
+    call coolor#theme#use(a:name, 1)
     return
   endif
   let s:st = {'page': 'themes', 'filter': '', 'filtering': 0, 'message': '',
@@ -980,7 +980,7 @@ function! swatch#open(name, edit) abort
   let ts = repeat(' ', &tabstop)
   let s:st.bg = map(getline(first, first + &lines), 'substitute(v:val, "\t", ts, "g")')
   call s:refresh_items()
-  let current = index(swatch#names(), get(g:, 'swatch_theme', ''))
+  let current = index(coolor#theme#names(), get(g:, 'coolor_theme', ''))
   let s:st.sel = current < 0 ? 0 : current
 
   let result = ''
@@ -997,15 +997,15 @@ function! swatch#open(name, edit) abort
 
   let st = s:st
   if result ==# 'use'
-    let err = swatch#use(st.chosen, 1)
+    let err = coolor#theme#use(st.chosen, 1)
     if err !=# ''
-      echohl ErrorMsg | echomsg 'Swatch: ' . err | echohl None
+      echohl ErrorMsg | echomsg 'Coolor: ' . err | echohl None
     endif
   elseif st.chosen !=# ''
     " A theme was saved in the editor: keep it.
-    call swatch#use(st.chosen, 0)
-  elseif st.orig_colors ==# 'swatch'
-    colorscheme swatch
+    call coolor#theme#use(st.chosen, 0)
+  elseif st.orig_colors ==# 'coolor'
+    colorscheme coolor
   elseif st.orig_colors !=# ''
     execute 'silent! colorscheme ' . fnameescape(st.orig_colors)
   else

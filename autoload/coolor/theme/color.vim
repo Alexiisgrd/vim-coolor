@@ -1,4 +1,4 @@
-" autoload/swatch/color.vim - color math in plain Vim script
+" autoload/coolor/theme/color.vim - color math in plain Vim script
 " License: MIT (see LICENSE)
 "
 " Colors are '#rrggbb' strings. OKLCH (a perceptual color space) is used to
@@ -8,24 +8,24 @@
 let s:save_cpo = &cpo
 set cpo&vim
 
-function! swatch#color#valid(hex) abort
+function! coolor#theme#color#valid(hex) abort
   return type(a:hex) == type('') && a:hex =~? '^#\x\{6}$'
 endfunction
 
-function! swatch#color#rgb(hex) abort
+function! coolor#theme#color#rgb(hex) abort
   return [str2nr(a:hex[1:2], 16), str2nr(a:hex[3:4], 16), str2nr(a:hex[5:6], 16)]
 endfunction
 
-function! swatch#color#hex(rgb) abort
+function! coolor#theme#color#hex(rgb) abort
   let c = map(copy(a:rgb), 'max([0, min([255, float2nr(round(v:val * 1.0))])])')
   return printf('#%02x%02x%02x', c[0], c[1], c[2])
 endfunction
 
 " Mix two colors: {ratio} 0.0 gives {a}, 1.0 gives {b}.
-function! swatch#color#blend(a, b, ratio) abort
-  let a = swatch#color#rgb(a:a)
-  let b = swatch#color#rgb(a:b)
-  return swatch#color#hex([a[0] + (b[0] - a[0]) * a:ratio,
+function! coolor#theme#color#blend(a, b, ratio) abort
+  let a = coolor#theme#color#rgb(a:a)
+  let b = coolor#theme#color#rgb(a:b)
+  return coolor#theme#color#hex([a[0] + (b[0] - a[0]) * a:ratio,
         \ a[1] + (b[1] - a[1]) * a:ratio, a[2] + (b[2] - a[2]) * a:ratio])
 endfunction
 
@@ -50,8 +50,8 @@ endfunction
 
 " The nearest color of the 256 color palette (16-255: the first 16 depend
 " on the terminal, so they are not used).
-function! swatch#color#to256(hex) abort
-  let rgb = swatch#color#rgb(a:hex)
+function! coolor#theme#color#to256(hex) abort
+  let rgb = coolor#theme#color#rgb(a:hex)
   let idx = map(copy(rgb), 's:cube_index(v:val)')
   let cube = [s:cube[idx[0]], s:cube[idx[1]], s:cube[idx[2]]]
   let avg = (rgb[0] + rgb[1] + rgb[2]) / 3
@@ -70,8 +70,8 @@ let s:ansi = [[0, 0, 0], [205, 0, 0], [0, 205, 0], [205, 205, 0],
       \ [92, 92, 255], [255, 0, 255], [0, 255, 255], [255, 255, 255]]
 
 " The nearest of the 16 (or 8) ANSI colors, by hue for vivid colors.
-function! swatch#color#to16(hex, count) abort
-  let rgb = swatch#color#rgb(a:hex)
+function! coolor#theme#color#to16(hex, count) abort
+  let rgb = coolor#theme#color#rgb(a:hex)
   let mx = max(rgb)
   let mn = min(rgb)
   if mx - mn < 40
@@ -105,8 +105,8 @@ function! s:cbrt(x) abort
   return a:x < 0 ? -pow(-a:x, 1.0 / 3) : pow(a:x, 1.0 / 3)
 endfunction
 
-function! swatch#color#oklab(hex) abort
-  let [r, g, b] = map(swatch#color#rgb(a:hex), 's:to_lin(v:val)')
+function! coolor#theme#color#oklab(hex) abort
+  let [r, g, b] = map(coolor#theme#color#rgb(a:hex), 's:to_lin(v:val)')
   let l = s:cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
   let m = s:cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
   let s = s:cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
@@ -131,14 +131,14 @@ function! s:in_gamut(lin) abort
 endfunction
 
 " [lightness 0..1, chroma, hue in degrees]
-function! swatch#color#oklch(hex) abort
-  let [L, a, b] = swatch#color#oklab(a:hex)
+function! coolor#theme#color#oklch(hex) abort
+  let [L, a, b] = coolor#theme#color#oklab(a:hex)
   let h = atan2(b, a) * 180.0 / 3.141592653589793
   return [L, sqrt(a * a + b * b), h < 0 ? h + 360.0 : h]
 endfunction
 
 " OKLCH -> '#rrggbb'. The chroma is lowered until the color exists in sRGB.
-function! swatch#color#from_oklch(L, C, h) abort
+function! coolor#theme#color#from_oklch(L, C, h) abort
   let L = a:L < 0.0 ? 0.0 : a:L > 1.0 ? 1.0 : a:L
   let rad = a:h * 3.141592653589793 / 180.0
   let C = a:C < 0.0 ? 0.0 : a:C
@@ -156,37 +156,37 @@ function! swatch#color#from_oklch(L, C, h) abort
     endfor
     let lin = s:lab_to_lin([L, lo * cos(rad), lo * sin(rad)])
   endif
-  return swatch#color#hex(map(lin, 's:from_lin(v:val)'))
+  return coolor#theme#color#hex(map(lin, 's:from_lin(v:val)'))
 endfunction
 
 " Change a color: lightness +{dl}, chroma +{dc}, hue +{dh} degrees.
-function! swatch#color#adjust(hex, dl, dc, dh) abort
-  let [L, C, h] = swatch#color#oklch(a:hex)
+function! coolor#theme#color#adjust(hex, dl, dc, dh) abort
+  let [L, C, h] = coolor#theme#color#oklch(a:hex)
   let h = h + a:dh
   let h = h < 0 ? h + 360.0 : h >= 360.0 ? h - 360.0 : h
-  return swatch#color#from_oklch(L + a:dl, C + a:dc, h)
+  return coolor#theme#color#from_oklch(L + a:dl, C + a:dc, h)
 endfunction
 
 " ------------------------------------------------------------ readability
 
-function! swatch#color#luminance(hex) abort
-  let [r, g, b] = map(swatch#color#rgb(a:hex), 's:to_lin(v:val)')
+function! coolor#theme#color#luminance(hex) abort
+  let [r, g, b] = map(coolor#theme#color#rgb(a:hex), 's:to_lin(v:val)')
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 endfunction
 
 " WCAG contrast ratio, from 1.0 (none) to 21.0 (black on white).
-function! swatch#color#contrast(a, b) abort
-  let la = swatch#color#luminance(a:a)
-  let lb = swatch#color#luminance(a:b)
+function! coolor#theme#color#contrast(a, b) abort
+  let la = coolor#theme#color#luminance(a:a)
+  let lb = coolor#theme#color#luminance(a:b)
   " (max() and min() do not take floats in Vim 8.0)
   return la > lb ? (la + 0.05) / (lb + 0.05) : (lb + 0.05) / (la + 0.05)
 endfunction
 
 " How different two colors look (distance in OKLab; 0.08 or more is easy
 " to tell apart).
-function! swatch#color#distance(a, b) abort
-  let p = swatch#color#oklab(a:a)
-  let q = swatch#color#oklab(a:b)
+function! coolor#theme#color#distance(a, b) abort
+  let p = coolor#theme#color#oklab(a:a)
+  let q = coolor#theme#color#oklab(a:b)
   return sqrt(pow(p[0] - q[0], 2) + pow(p[1] - q[1], 2) + pow(p[2] - q[2], 2))
 endfunction
 

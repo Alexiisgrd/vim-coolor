@@ -1,5 +1,6 @@
-" coolor.vim - one coloring for JSON, YAML, XML, HTML, TOML, INI and .env
-" files, and brackets, quotes and tags closed as you type.
+" coolor.vim - color themes, one coloring for data and markup files, and
+" brackets, quotes and tags closed as you type.
+" Run :Coolor to choose a theme, e to edit a copy of it.
 " Requires: Vim 8.0 or later.
 " License:  MIT (see LICENSE)
 
@@ -12,6 +13,23 @@ let s:save_cpo = &cpo
 set cpo&vim
 
 command! -bar CoolorToggle call coolor#toggle()
+command! -nargs=? -complete=customlist,s:complete Coolor call coolor#theme#open(<q-args>, 0)
+command! -nargs=? -complete=customlist,s:complete CoolorEdit
+      \ call coolor#theme#open(<q-args> ==# '' ? get(g:, 'coolor_theme', 'ember') : <q-args>, 1)
+
+function! s:complete(lead, line, pos) abort
+  return filter(coolor#theme#names(), 'stridx(v:val, a:lead) == 0')
+endfunction
+
+nnoremap <silent> <Plug>(coolor) :<C-u>call coolor#theme#open('', 0)<CR>
+
+" Coming from vim-swatch: its settings still work.
+for s:opt in ['theme', 'italic', 'transparent', 'dir', 'vimrc', 'backup']
+  if exists('g:swatch_' . s:opt) && !exists('g:coolor_' . s:opt)
+    let g:coolor_{s:opt} = g:swatch_{s:opt}
+  endif
+endfor
+unlet s:opt
 
 augroup coolor
   autocmd!
@@ -20,14 +38,30 @@ augroup coolor
   autocmd ColorScheme * call coolor#syntax#links()
 augroup END
 
+" When the vimrc sets g:coolor_theme but ':colorscheme coolor' could not run
+" yet (e.g. with Vim packages, loaded after the vimrc), apply it now.
+if exists('g:coolor_theme') && (exists('g:colors_name') ? g:colors_name : '') !=# 'coolor'
+  silent! colorscheme coolor
+endif
+
 " Options shown in vim-tuner (:Tuner). vim-tuner is not needed: this only
-" fills a dictionary.
+" fills a dictionary. The theme options ('save': 0) are saved by vim-coolor
+" itself, in its own block of the vimrc.
 if !exists('g:tuner_registry')
   let g:tuner_registry = {}
 endif
 let g:tuner_registry['vim-coolor'] = {
-      \ 'description': 'One coloring for JSON, YAML, XML, HTML, TOML, INI, .env; closes brackets and tags.',
+      \ 'description': 'Color themes (:Coolor), one coloring for data and markup files, closes brackets and tags.',
       \ 'options': [
+      \   {'name': 'coolor_theme', 'type': 'choice', 'choices': 'coolor#theme#names',
+      \    'default': 'ember', 'save': 0, 'on_change': 'coolor#theme#tuner_changed', 'preview': 1,
+      \    'description': 'The color theme. :Coolor shows them all with a preview.'},
+      \   {'name': 'coolor_italic', 'type': 'bool', 'default': 1,
+      \    'save': 0, 'on_change': 'coolor#theme#tuner_changed',
+      \    'description': 'Use italic for comments (in the terminal, only if it supports italic).'},
+      \   {'name': 'coolor_transparent', 'type': 'bool', 'default': 0,
+      \    'save': 0, 'on_change': 'coolor#theme#tuner_changed',
+      \    'description': 'No background color in the terminal: its own background shows.'},
       \   {'name': 'coolor_syntax', 'type': 'bool', 'default': 1, 'on_change': 'coolor#refresh',
       \    'description': 'Use the common colors of vim-coolor (0: the syntax files of Vim).'},
       \   {'name': 'coolor_pairs', 'type': 'bool', 'default': 1, 'on_change': 'coolor#refresh',

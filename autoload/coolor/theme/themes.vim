@@ -1,8 +1,8 @@
-" autoload/swatch/themes.vim - the themes that come with vim-swatch
+" autoload/coolor/theme/themes.vim - the themes that come with vim-coolor
 " License: MIT (see LICENSE)
 "
 " Each theme is a palette: the roles below get a color, and the engine
-" (autoload/swatch/engine.vim) turns the roles into highlight groups.
+" (autoload/coolor/theme/engine.vim) turns the roles into highlight groups.
 " Every theme passes the readability checks of test/run.vim: text contrast
 " of 7:1 or more, syntax colors of 4.5:1 or more, and syntax colors far
 " enough from each other to be told apart.
@@ -229,11 +229,11 @@ let s:themes['chalk'] = {'background': 'light', 'palette': {
       \ 'ok': '#226929',
       \ }}
 
-function! swatch#themes#builtin() abort
+function! coolor#theme#themes#builtin() abort
   return s:themes
 endfunction
 
-function! swatch#themes#roles() abort
+function! coolor#theme#themes#roles() abort
   return ['bg', 'bg_alt', 'bg_sel', 'line', 'fg', 'comment', 'keyword', 'func', 'string', 'number', 'type', 'special', 'preproc', 'accent', 'error', 'warning', 'ok']
 endfunction
 

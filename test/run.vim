@@ -9,6 +9,12 @@ let s:root = expand('<sfile>:p:h:h')
 execute 'set runtimepath^=' . fnameescape(s:root)
 filetype plugin indent on
 syntax on
+set t_Co=256
+let s:dir = tempname()
+let g:coolor_dir = s:dir . '/coolor'
+let g:coolor_vimrc = s:dir . '/vimrc'
+let g:coolor_backup = 0
+call mkdir(s:dir, 'p')
 runtime plugin/coolor.vim
 
 let s:results = []
@@ -236,7 +242,8 @@ function! Test_options() abort
   call assert_equal('Function', s:common('coolorKey'))
   " vim-tuner sees the options.
   let reg = g:tuner_registry['vim-coolor']
-  call assert_equal(['coolor_syntax', 'coolor_pairs', 'coolor_tags', 'coolor_detect', 'coolor_skip'],
+  call assert_equal(['coolor_theme', 'coolor_italic', 'coolor_transparent',
+        \ 'coolor_syntax', 'coolor_pairs', 'coolor_tags', 'coolor_detect', 'coolor_skip'],
         \ map(copy(reg.options), 'v:val.name'))
   call assert_equal('', coolor#refresh())
 endfunction
@@ -258,8 +265,259 @@ function! Test_ascii_links() abort
   endfor
 endfunction
 
+" ------------------------------------------------------------- themes
+
+let s:syntax = ['keyword', 'func', 'string', 'number', 'type', 'special', 'preproc']
+
+function! Test_theme_color() abort
+  call assert_equal([18, 52, 86], coolor#theme#color#rgb('#123456'))
+  call assert_equal('#123456', coolor#theme#color#hex([18, 52, 86]))
+  call assert_true(coolor#theme#color#valid('#a1B2c3'))
+  call assert_false(coolor#theme#color#valid('a1b2c3'))
+  call assert_equal(16, coolor#theme#color#to256('#000000'))
+  call assert_equal(231, coolor#theme#color#to256('#ffffff'))
+  call assert_equal(196, coolor#theme#color#to256('#ff0000'))
+  call assert_equal(244, coolor#theme#color#to256('#808080'))
+  call assert_equal(1, coolor#theme#color#to16('#c03030', 16))
+  call assert_equal(12, coolor#theme#color#to16('#6080ff', 16))
+  call assert_equal(4, coolor#theme#color#to16('#6080ff', 8))
+  call assert_equal('21.0', printf('%.1f', coolor#theme#color#contrast('#000000', '#ffffff')))
+  call assert_equal('1.0', printf('%.1f', coolor#theme#color#contrast('#777777', '#777777')))
+  call assert_equal('#808080', coolor#theme#color#blend('#000000', '#ffffff', 0.5))
+  " OKLCH round trip, and changes that keep the other components.
+  call assert_equal('#e7af5c', coolor#theme#color#adjust('#e7af5c', 0.0, 0.0, 0.0))
+  let [l1, c1, h1] = coolor#theme#color#oklch('#e7af5c')
+  let [l2, c2, h2] = coolor#theme#color#oklch(coolor#theme#color#adjust('#e7af5c', 0.05, 0.0, 0.0))
+  call assert_true(abs(l2 - l1 - 0.05) < 0.01 && abs(h2 - h1) < 2.0)
+  let [l3, c3, h3] = coolor#theme#color#oklch(coolor#theme#color#adjust('#e7af5c', 0.0, 0.0, 40.0))
+  call assert_true(abs(l3 - l1) < 0.01 && abs(h3 - h1 - 40.0) < 2.0)
+  " Out of the sRGB gamut: the chroma is lowered.
+  call assert_true(coolor#theme#color#valid(coolor#theme#color#from_oklch(0.7, 0.5, 145.0)))
+endfunction
+
+" Every built-in theme must be easy to read.
+function! Test_theme_readability() abort
+  let roles = coolor#theme#themes#roles()
+  let names = sort(keys(coolor#theme#themes#builtin()))
+  call assert_equal(30, len(names))
+  for name in names
+    let t = coolor#theme#themes#builtin()[name]
+    let p = t.palette
+    call assert_equal(sort(copy(roles)), sort(keys(p)), name)
+    call assert_true(index(['dark', 'light'], t.background) >= 0, name)
+    let C = function('coolor#theme#color#contrast')
+    call assert_true(C(p.fg, p.bg) >= 7.0, name . ': fg on bg')
+    call assert_true(C(p.fg, p.bg_sel) >= 4.5, name . ': fg on bg_sel')
+    call assert_true(C(p.comment, p.bg) >= 3.0, name . ': comment')
+    for role in s:syntax + ['accent', 'error', 'warning', 'ok']
+      call assert_true(C(p[role], p.bg) >= 4.5, name . ': ' . role . ' on bg')
+      call assert_true(C(p[role], p.bg_alt) >= 4.0, name . ': ' . role . ' on bg_alt')
+    endfor
+    " The syntax colors can be told apart.
+    for i in range(len(s:syntax))
+      for j in range(i + 1, len(s:syntax) - 1)
+        call assert_true(coolor#theme#color#distance(p[s:syntax[i]], p[s:syntax[j]]) >= 0.075,
+              \ name . ': ' . s:syntax[i] . ' too close to ' . s:syntax[j])
+      endfor
+    endfor
+  endfor
+endfunction
+
+function! Test_theme_engine() abort
+  let theme = coolor#theme#theme('glacier')
+  let cmds = coolor#theme#engine#commands(theme, 'gui')
+  call assert_true(len(cmds) > 80)
+  let normal = filter(copy(cmds), 'v:val =~# "^highlight Normal "')
+  call assert_equal(1, len(normal))
+  call assert_match('guifg=' . theme.palette.fg . ' ctermfg=\d\+ guibg=' . theme.palette.bg, normal[0])
+  " 8 colors: only numbers below 8.
+  for cmd in coolor#theme#engine#commands(theme, 8)
+    for n in map(split(matchstr(cmd, 'cterm[fb]g=\d\+.*'), ' '), 'matchstr(v:val, "cterm[fb]g=\\zs\\d\\+")')
+      call assert_true(n ==# '' || str2nr(n) < 8, cmd)
+    endfor
+  endfor
+  " The groups of a theme win.
+  let theme.groups = {'Comment': {'fg': 'accent', 'attr': 'bold'}}
+  let cmd = filter(coolor#theme#engine#commands(theme, 'gui'), 'v:val =~# "^highlight Comment "')[0]
+  call assert_match('guifg=' . theme.palette.accent . ' .* gui=bold', cmd)
+  " Italic can be turned off.
+  let g:coolor_italic = 0
+  let cmd = filter(coolor#theme#engine#commands(coolor#theme#theme('glacier'), 'gui'), 'v:val =~# "^highlight Comment "')[0]
+  call assert_match('gui=NONE', cmd)
+  unlet g:coolor_italic
+endfunction
+
+function! Test_theme_colorscheme() abort
+  for name in coolor#theme#names()
+    let g:coolor_theme = name
+    let v:errmsg = ''
+    colorscheme coolor
+    call assert_equal('', v:errmsg, name)
+    call assert_equal('coolor', g:colors_name)
+    call assert_equal(coolor#theme#theme(name).background, &background, name)
+    call assert_equal(coolor#theme#theme(name).palette.keyword,
+          \ synIDattr(synIDtrans(hlID('Statement')), 'fg#', 'gui'), name)
+    call assert_equal(coolor#theme#theme(name).palette.bg,
+          \ synIDattr(synIDtrans(hlID('Normal')), 'bg#', 'gui'), name)
+  endfor
+  let g:coolor_theme = 'paper'
+  colorscheme coolor
+  call assert_equal(coolor#theme#theme('paper').palette.bg,
+        \ synIDattr(synIDtrans(hlID('Normal')), 'bg#', 'gui'))
+  call assert_equal(coolor#theme#theme('paper').palette.keyword,
+        \ synIDattr(synIDtrans(hlID('Statement')), 'fg#', 'gui'))
+  " An unknown theme falls back to ember.
+  let g:coolor_theme = 'nope'
+  silent! colorscheme coolor
+  call assert_equal(coolor#theme#theme('ember').palette.bg,
+        \ synIDattr(synIDtrans(hlID('Normal')), 'bg#', 'gui'))
+endfunction
+
+function! Test_theme_user_theme() abort
+  " A theme file written by hand: only a few colors, the rest from its base.
+  call mkdir(g:coolor_dir, 'p')
+  call writefile(['call coolor#theme#define(''mine'', {''base'': ''moss'',',
+        \ '      \ ''palette'': {''keyword'': ''#ff8800''},',
+        \ '      \ ''groups'': {''Comment'': {''fg'': ''keyword''}}})'],
+        \ g:coolor_dir . '/mine.vim')
+  call coolor#theme#store#load()
+  let t = coolor#theme#theme('mine')
+  call assert_equal('#ff8800', t.palette.keyword)
+  call assert_equal(coolor#theme#theme('moss').palette.bg, t.palette.bg)
+  call assert_equal('dark', t.background)
+  call assert_equal(1, t.custom)
+  call assert_true(index(coolor#theme#names(), 'mine') >= 0)
+  " Saved by Coolor, then read back.
+  let t.palette.fg = '#eeeeee'
+  call assert_equal('', coolor#theme#store#save('mine2', t))
+  call coolor#theme#store#load()
+  let t2 = coolor#theme#theme('mine2')
+  call assert_equal(t.palette, t2.palette)
+  call assert_equal({'Comment': {'fg': 'keyword'}}, t2.groups)
+  call assert_equal('moss', t2.base)
+  call assert_true(coolor#theme#store#delete('mine2'))
+endfunction
+
+function! Test_theme_vimrc() abort
+  call writefile(['" my vimrc', 'set number'], g:coolor_vimrc)
+  let g:coolor_theme = 'dusk'
+  call assert_equal('', coolor#theme#store#write_vimrc())
+  call assert_equal(['" my vimrc', 'set number', '',
+        \ '" >>> coolor >>> theme chosen with :Coolor (vim-coolor)',
+        \ 'let g:coolor_theme = ''dusk''', 'silent! colorscheme coolor',
+        \ '" <<< coolor <<<'], readfile(g:coolor_vimrc))
+  " Updated in place, other lines kept.
+  call writefile(readfile(g:coolor_vimrc) + ['set list'], g:coolor_vimrc)
+  let g:coolor_theme = 'sky'
+  let g:coolor_transparent = 1
+  call coolor#theme#store#write_vimrc()
+  call assert_equal(['" my vimrc', 'set number', '',
+        \ '" >>> coolor >>> theme chosen with :Coolor (vim-coolor)',
+        \ 'let g:coolor_theme = ''sky''', 'let g:coolor_transparent = 1',
+        \ 'silent! colorscheme coolor', '" <<< coolor <<<', 'set list'],
+        \ readfile(g:coolor_vimrc))
+  unlet g:coolor_transparent
+  " The tuner registry entry, and its callback.
+  let reg = g:tuner_registry['vim-coolor']
+  call assert_equal('coolor#theme#names', reg.options[0].choices)
+  call assert_equal(coolor#theme#names(), call(reg.options[0].choices, []))
+  let g:coolor_theme = 'frost'
+  call assert_match('^Saved', coolor#theme#tuner_changed('g:coolor_theme', 'frost'))
+  call assert_true(index(readfile(g:coolor_vimrc), 'let g:coolor_theme = ''frost''') >= 0)
+  call assert_equal('light', &background)
+endfunction
+
+function! Test_theme_commands() abort
+  call assert_equal(2, exists(':Coolor'))
+  call assert_equal(2, exists(':CoolorEdit'))
+  call feedkeys(":Coolor gl\<C-a>\<C-b>\"\<CR>", 'tx')
+  call assert_equal('"Coolor glacier', histget(':', -1))
+  Coolor harbor
+  call assert_equal('harbor', g:coolor_theme)
+  call assert_equal('coolor', g:colors_name)
+endfunction
+
+function! Test_theme_interactive() abort
+  " script(1) may send an end-of-file (CTRL-D) to the terminal: drop it.
+  sleep 300m
+  while getchar(1)
+    call getchar()
+  endwhile
+  set laststatus=2 showtabline=1
+  call setline(1, ['int main(void)', '{', '  return 0;', '}'])
+  set filetype=c
+  let g:coolor_theme = 'ember'
+  colorscheme coolor
+
+  " Moving previews the theme, <Esc> puts the old one back.
+  call feedkeys("/glac\<CR>", 't')
+  call feedkeys("\<Esc>q", 't')
+  Coolor
+  call assert_equal('ember', g:coolor_theme)
+  call assert_equal(coolor#theme#theme('ember').palette.bg,
+        \ synIDattr(synIDtrans(hlID('Normal')), 'bg#', 'gui'))
+  call assert_equal(1, tabpagenr('$'))
+  call assert_equal(0, bufexists('[Coolor]'))
+  call assert_equal([2, 1], [&laststatus, &showtabline])
+
+  " <CR> chooses the theme and saves it in the vimrc.
+  call feedkeys("/glac\<CR>\<CR>", 't')
+  Coolor
+  call assert_equal('glacier', g:coolor_theme)
+  call assert_true(index(readfile(g:coolor_vimrc), 'let g:coolor_theme = ''glacier''') >= 0)
+
+  " Edit a copy: lighter keyword, a hand-typed color, then save it.
+  call feedkeys("e/keyw\<CR>++\<Esc>/fg\<CR>\<CR>\<C-u>#abcdef\<CR>", 't')
+  call feedkeys("w\<C-u>cold\<CR>qq", 't')
+  Coolor
+  call assert_equal('cold', g:coolor_theme)
+  let t = coolor#theme#theme('cold')
+  call assert_equal('glacier', t.base)
+  call assert_equal('#abcdef', t.palette.fg)
+  let base = coolor#theme#theme('glacier').palette.keyword
+  call assert_true(coolor#theme#color#oklch(t.palette.keyword)[0]
+        \ > coolor#theme#color#oklch(base)[0] + 0.03)
+  call assert_true(filereadable(g:coolor_dir . '/cold.vim'))
+  call assert_equal('#abcdef', synIDattr(synIDtrans(hlID('Normal')), 'fg#', 'gui'))
+
+  " The groups page: Comment in bold.
+  call feedkeys("\<Tab>/Comment\<CR>1w\<CR>q", 't')
+  CoolorEdit cold
+  call assert_match('bold', coolor#theme#theme('cold').groups.Comment.attr)
+
+  " Changes not saved are forgotten (after a y to confirm).
+  call feedkeys("+qy", 't')
+  CoolorEdit cold
+  call assert_equal(t.palette.bg, coolor#theme#theme('cold').palette.bg)
+
+  " Delete a theme of yours: back to its base.
+  call feedkeys("/cold\<CR>Dyq", 't')
+  Coolor
+  call assert_false(filereadable(g:coolor_dir . '/cold.vim'))
+  call assert_equal(-1, index(coolor#theme#names(), 'cold'))
+  call assert_equal('glacier', g:coolor_theme)
+endfunction
+
+" The block of vim-swatch, the former name, is replaced by the one of
+" vim-coolor.
+function! Test_theme_from_swatch() abort
+  let saved = get(g:, 'coolor_theme', '')
+  call writefile(['set number', '', '" >>> swatch >>> theme chosen with :Swatch (vim-swatch)',
+        \ "let g:swatch_theme = 'canopy'", 'silent! colorscheme swatch', '" <<< swatch <<<'],
+        \ g:coolor_vimrc)
+  let g:coolor_theme = 'canopy'
+  call assert_equal('', coolor#theme#store#write_vimrc())
+  let lines = readfile(g:coolor_vimrc)
+  call assert_equal(-1, match(lines, 'swatch'))
+  call assert_equal(1, count(lines, "let g:coolor_theme = 'canopy'"))
+  call assert_equal('set number', lines[0])
+  let g:coolor_theme = saved
+  call delete(g:coolor_vimrc)
+endfunction
+
 let s:tests = ['Test_json', 'Test_yaml', 'Test_toml_ini_env', 'Test_xml_html', 'Test_detect',
       \ 'Test_pairs', 'Test_tags', 'Test_options', 'Test_ascii_links']
+      \ + ['Test_theme_color', 'Test_theme_readability', 'Test_theme_engine', 'Test_theme_colorscheme', 'Test_theme_user_theme', 'Test_theme_vimrc', 'Test_theme_commands', 'Test_theme_interactive', 'Test_theme_from_swatch']
 if $COOLOR_TESTS !=# ''
   let s:tests = split($COOLOR_TESTS)
 endif
@@ -291,6 +549,7 @@ endfunction
 call add(s:results, printf('%s -- Vim %d.%d.%d', s:failed ? 'FAILED' : 'PASSED',
       \ v:version / 100, v:version % 100, s:patch_level()))
 
+call delete(s:dir, 'rf')
 if $COOLOR_TEST_OUT !=# ''
   call writefile(s:results, $COOLOR_TEST_OUT)
 else

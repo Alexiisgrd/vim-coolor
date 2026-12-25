@@ -1,32 +1,32 @@
-*swatch.txt*  Pick, customize and create color themes.
+*coolor_theme.txt*  Pick, customize and create color themes.
 
 Author:  Alexiisgrd
 License: MIT
 Requires: Vim 8.0 or later.
 
 ==============================================================================
-CONTENTS                                                     *swatch-contents*
+CONTENTS                                                     *coolor-theme-contents*
 
-    1. Introduction ............................. |swatch-intro|
-    2. Choosing a theme ......................... |swatch-choose|
-    3. Editing a theme .......................... |swatch-edit|
-    4. Theme files .............................. |swatch-files|
-    5. Roles .................................... |swatch-roles|
-    6. Groups ................................... |swatch-groups|
-    7. The vimrc block .......................... |swatch-vimrc|
-    8. Options .................................. |swatch-options|
-    9. Terminals ................................ |swatch-terminals|
-   10. vim-tuner ................................ |swatch-tuner|
-   11. Highlight groups of the menu ............. |swatch-highlight|
+    1. Introduction ............................. |coolor-theme-intro|
+    2. Choosing a theme ......................... |coolor-theme-choose|
+    3. Editing a theme .......................... |coolor-theme-edit|
+    4. Theme files .............................. |coolor-theme-files|
+    5. Roles .................................... |coolor-theme-roles|
+    6. Groups ................................... |coolor-theme-groups|
+    7. The vimrc block .......................... |coolor-theme-vimrc|
+    8. Options .................................. |coolor-theme-options|
+    9. Terminals ................................ |coolor-theme-terminals|
+   10. vim-tuner ................................ |coolor-theme-tuner|
+   11. Highlight groups of the menu ............. |coolor-theme-highlight|
 
 ==============================================================================
-1. INTRODUCTION                                                 *swatch-intro*
+1. INTRODUCTION                                                 *coolor-theme-intro*
 
-vim-swatch comes with 30 original color themes, 20 dark and 10 light, and
+vim-coolor comes with 30 original color themes, 20 dark and 10 light, and
 lets you make your own from any of them.
 
-Each theme is a small palette of 17 colors called roles (|swatch-roles|):
-background, text, comments, seven syntax colors, and a few others. vim-swatch
+Each theme is a small palette of 17 colors called roles (|coolor-theme-roles|):
+background, text, comments, seven syntax colors, and a few others. vim-coolor
 turns the palette into the colors of about a hundred highlight groups, so a
 theme stays coherent: change the "string" color and every string, character
 and related group follows.
@@ -40,20 +40,20 @@ The themes are made to be easy to read:
 The test suite checks every built-in theme for these rules.
 
 ==============================================================================
-2. CHOOSING A THEME                                            *swatch-choose*
-                                                                     *:Swatch*
-:Swatch                 Open the menu of the themes. The menu opens on the
+2. CHOOSING A THEME                                            *coolor-theme-choose*
+                                                                     *:Coolor*
+:Coolor                 Open the menu of the themes. The menu opens on the
                         right of the screen; the code stays visible on the
                         left, and the theme under the cursor is shown at once
                         on it and on the sample code at the bottom of the menu.
 
-:Swatch {name}          Use the theme {name} directly, and save it in the
-                        vimrc (|swatch-vimrc|). <Tab> completes the names.
+:Coolor {name}          Use the theme {name} directly, and save it in the
+                        vimrc (|coolor-theme-vimrc|). <Tab> completes the names.
 
-                                                                 *<Plug>(swatch)*
+                                                                 *<Plug>(coolor)*
 There is no default mapping. To open the menu with <Leader>c: >
 
-    nmap <Leader>c <Plug>(swatch)
+    nmap <Leader>c <Plug>(coolor)
 <
 Keys of the menu of the themes:
 
@@ -64,31 +64,31 @@ Keys of the menu of the themes:
                         "dark", "light", "mine"; <CR> to keep the filter,
                         <Esc> to clear it
     <CR>                use the theme, save it in the vimrc and close
-    e                   edit a copy of the theme (|swatch-edit|)
+    e                   edit a copy of the theme (|coolor-theme-edit|)
     D                   delete the theme, if it is yours
-    i                   italic comments on or off (|g:swatch_italic|)
+    i                   italic comments on or off (|g:coolor_italic|)
     t                   transparent background on or off
-                        (|g:swatch_transparent|)
+                        (|g:coolor_transparent|)
     q  <Esc>            close and put the previous colors back
 
 A "=" marks the theme in use. The chips after the name show the background,
 the text and the seven syntax colors.
 
 ==============================================================================
-3. EDITING A THEME                                               *swatch-edit*
-                                                                 *:SwatchEdit*
-:SwatchEdit [name]      Edit a copy of the theme [name] (default: the theme in
+3. EDITING A THEME                                               *coolor-theme-edit*
+                                                                 *:CoolorEdit*
+:CoolorEdit [name]      Edit a copy of the theme [name] (default: the theme in
                         use). "q" then closes the menu.
 
 From the menu, "e" edits a copy of the selected theme. A theme is never
 changed in place: you save your version under a new name ("my-glacier" is
-proposed), in a file of your own (|swatch-files|). A theme of yours can be
+proposed), in a file of your own (|coolor-theme-files|). A theme of yours can be
 saved again under its own name.
 
 The editor has two pages; <Tab> goes from one to the other. Every change is
 shown at once on the code.
 
-COLORS: the 17 roles of the palette (|swatch-roles|), with their contrast.
+COLORS: the 17 roles of the palette (|coolor-theme-roles|), with their contrast.
 A contrast too low for reading is shown in red; for the syntax colors the
 details tell which other syntax color is the closest, and whether it is too
 close to tell apart.
@@ -99,7 +99,7 @@ close to tell apart.
     <CR>                type a color: #rrggbb
     r                   back to the color of the original theme
 
-GROUPS: the highlight groups and the roles they use (|swatch-groups|).
+GROUPS: the highlight groups and the roles they use (|coolor-theme-groups|).
 
     f F                 next, previous role for the text color
     b B                 next, previous role for the background ("NONE": no
@@ -118,13 +118,13 @@ On both pages:
 A "*" marks what differs from the original theme.
 
 ==============================================================================
-4. THEME FILES                                                  *swatch-files*
+4. THEME FILES                                                  *coolor-theme-files*
 
-Your themes are files in |g:swatch_dir| (default: ~/.vim/swatch, or
-~/vimfiles/swatch on Windows), one per theme: <name>.vim. They are plain
+Your themes are files in |g:coolor_dir| (default: ~/.vim/coolor, or
+~/vimfiles/coolor on Windows), one per theme: <name>.vim. They are plain
 Vim script, written by the editor and easy to change by hand: >
 
-    call swatch#define('my-glacier', {
+    call coolor#theme#define('my-glacier', {
           \ 'base': 'glacier',
           \ 'background': 'dark',
           \ 'palette': {
@@ -136,22 +136,22 @@ Vim script, written by the editor and easy to change by hand: >
           \ },
           \ })
 <
-                                                             *swatch#define()*
-swatch#define({name}, {spec}) declares a theme. {spec} keys, all optional:
+                                                             *coolor#theme#define()*
+coolor#theme#define({name}, {spec}) declares a theme. {spec} keys, all optional:
 
     base        the theme it starts from: the colors and groups that {spec}
                 does not give come from it
     background  "dark" or "light"
-    palette     {role: '#rrggbb'} (|swatch-roles|)
+    palette     {role: '#rrggbb'} (|coolor-theme-roles|)
     groups      {group: {'fg': role, 'bg': role, 'attr': attributes}}
-                (|swatch-groups|); a key left out keeps its value
+                (|coolor-theme-groups|); a key left out keeps its value
 
-After changing a file, run :Swatch again (it reads the files each time it
-opens) or :colorscheme swatch. A theme file can also live in your vimrc or
-in a plugin: call swatch#define() before ":colorscheme swatch".
+After changing a file, run :Coolor again (it reads the files each time it
+opens) or :colorscheme coolor. A theme file can also live in your vimrc or
+in a plugin: call coolor#theme#define() before ":colorscheme coolor".
 
 ==============================================================================
-5. ROLES                                                        *swatch-roles*
+5. ROLES                                                        *coolor-theme-roles*
 
     bg          background of the text
     bg_alt      cursor line, status lines, menus, folds
@@ -176,7 +176,7 @@ the roles "diff_add", "diff_change", "diff_delete" and "diff_text" can be
 used in groups too.
 
 ==============================================================================
-6. GROUPS                                                      *swatch-groups*
+6. GROUPS                                                      *coolor-theme-groups*
 
 Each highlight group takes a role for its text ("fg"), a role for its
 background ("bg", or "NONE") and attributes ("attr": a comma separated list
@@ -192,56 +192,56 @@ for a plugin: >
     \ 'groups': {'GitGutterAdd': {'fg': 'ok', 'bg': 'NONE', 'attr': ''}},
 <
 ==============================================================================
-7. THE VIMRC BLOCK                                              *swatch-vimrc*
+7. THE VIMRC BLOCK                                              *coolor-theme-vimrc*
 
 The theme you choose is saved in your vimrc, in a block of its own, added
 at the end the first time: >
 
-    " >>> swatch >>> theme chosen with :Swatch (vim-swatch)
-    let g:swatch_theme = 'glacier'
-    silent! colorscheme swatch
-    " <<< swatch <<<
+    " >>> coolor >>> theme chosen with :Coolor (vim-coolor)
+    let g:coolor_theme = 'glacier'
+    silent! colorscheme coolor
+    " <<< coolor <<<
 <
-vim-swatch only changes the lines of this block. Delete the block to stop
-using vim-swatch at startup. The first change of each session makes a copy
-of the vimrc first: <vimrc>.swatch.bak (see |g:swatch_backup|).
+vim-coolor only changes the lines of this block. Delete the block to stop
+using vim-coolor at startup. The first change of each session makes a copy
+of the vimrc first: <vimrc>.coolor.bak (see |g:coolor_backup|).
 
-The block works without the rest of vim-swatch's menu: ":colorscheme swatch"
-applies g:swatch_theme. With Vim packages (loaded after the vimrc), the
+The block works without the rest of vim-coolor's menu: ":colorscheme coolor"
+applies g:coolor_theme. With Vim packages (loaded after the vimrc), the
 plugin applies the theme itself when it loads.
 
 ==============================================================================
-8. OPTIONS                                                    *swatch-options*
+8. OPTIONS                                                    *coolor-theme-options*
 
-                                                              *g:swatch_theme*
-g:swatch_theme          The theme used by ":colorscheme swatch". Set by
-                        :Swatch. Default: 'ember'
+                                                              *g:coolor_theme*
+g:coolor_theme          The theme used by ":colorscheme coolor". Set by
+                        :Coolor. Default: 'ember'
 
-                                                             *g:swatch_italic*
-g:swatch_italic         Set to 0 to never use italic (comments are italic).
+                                                             *g:coolor_italic*
+g:coolor_italic         Set to 0 to never use italic (comments are italic).
                         In a terminal, italic is used only when the terminal
                         says it supports it (|t_ZH| is set). Default: 1
 
-                                                        *g:swatch_transparent*
-g:swatch_transparent    Set to 1 to leave the background of the terminal
+                                                        *g:coolor_transparent*
+g:coolor_transparent    Set to 1 to leave the background of the terminal
                         visible: no background color for the text. The GUI
                         keeps the theme's background. Default: 0
 
-                                                                *g:swatch_dir*
-g:swatch_dir            The directory of your theme files.
-                        Default: the "swatch" directory in the first
-                        directory of 'runtimepath' (~/.vim/swatch)
+                                                                *g:coolor_dir*
+g:coolor_dir            The directory of your theme files.
+                        Default: the "coolor" directory in the first
+                        directory of 'runtimepath' (~/.vim/coolor)
 
-                                                              *g:swatch_vimrc*
-g:swatch_vimrc          The file where the vimrc block is written.
+                                                              *g:coolor_vimrc*
+g:coolor_vimrc          The file where the vimrc block is written.
                         Default: $MYVIMRC, else ~/.vimrc (~/_vimrc on Windows)
 
-                                                             *g:swatch_backup*
-g:swatch_backup         Set to 0 to not copy the vimrc to <vimrc>.swatch.bak
+                                                             *g:coolor_backup*
+g:coolor_backup         Set to 0 to not copy the vimrc to <vimrc>.coolor.bak
                         before the first change of a session. Default: 1
 
 ==============================================================================
-9. TERMINALS                                               *swatch-terminals*
+9. TERMINALS                                               *coolor-theme-terminals*
 
 The colors are exact in the GUI and in terminals with 'termguicolors' (24
 bit colors): >
@@ -255,33 +255,33 @@ then simpler, but they still work, for example on an old computer or in the
 Linux console.
 
 ==============================================================================
-10. VIM-TUNER                                                   *swatch-tuner*
+10. VIM-TUNER                                                   *coolor-theme-tuner*
 
-vim-swatch does not need vim-tuner, but it declares its options for it:
-in :Tuner, "vim-swatch" lists g:swatch_theme (with the names of all the
-themes, yours included), g:swatch_italic and g:swatch_transparent. <CR> on
-g:swatch_theme lists the themes: <CR> applies one and stays in the list,
+vim-coolor does not need vim-tuner, but it declares its options for it:
+in :Tuner, "vim-coolor" lists g:coolor_theme (with the names of all the
+themes, yours included), g:coolor_italic and g:coolor_transparent. <CR> on
+g:coolor_theme lists the themes: <CR> applies one and stays in the list,
 with the code behind it in its new colors, to try the next one. A change
-made there is applied at once and saved by vim-swatch in its own block of
+made there is applied at once and saved by vim-coolor in its own block of
 the vimrc, not in the block of vim-tuner. This needs vim-tuner from
 2026-12 or later (the "save" and "on_change" keys); older versions show the
 options but save them in their own block.
 
 ==============================================================================
-11. HIGHLIGHT GROUPS OF THE MENU                           *swatch-highlight*
+11. HIGHLIGHT GROUPS OF THE MENU                           *coolor-theme-highlight*
 
 The menu itself uses these groups, linked by default to groups of the theme:
 
-  SwatchBorder      the box                             (default: LineNr)
-  SwatchTitle       the title                           (default: Title)
-  SwatchLevel       the name of the page                (default: Search)
-  SwatchFilter      the filter                          (default: Question)
-  SwatchSelected    the selected line                   (default: Visual)
-  SwatchDetail      the details                         (default: Comment)
-  SwatchMessage     messages and questions              (default: WarningMsg)
-  SwatchHint        hints                               (default: Comment)
-  SwatchMark        the "=" and "*" marks               (default: Title)
-  SwatchWarn        a contrast too low                  (default: ErrorMsg)
-  SwatchDim         dark/light, mine                    (default: Comment)
+  CoolorMenuBorder      the box                             (default: LineNr)
+  CoolorMenuTitle       the title                           (default: Title)
+  CoolorMenuLevel       the name of the page                (default: Search)
+  CoolorMenuFilter      the filter                          (default: Question)
+  CoolorMenuSelected    the selected line                   (default: Visual)
+  CoolorMenuDetail      the details                         (default: Comment)
+  CoolorMenuMessage     messages and questions              (default: WarningMsg)
+  CoolorMenuHint        hints                               (default: Comment)
+  CoolorMenuMark        the "=" and "*" marks               (default: Title)
+  CoolorMenuWarn        a contrast too low                  (default: ErrorMsg)
+  CoolorMenuDim         dark/light, mine                    (default: Comment)
 
  vim:tw=78:ts=8:ft=help:norl:
