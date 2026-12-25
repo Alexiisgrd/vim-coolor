@@ -28,6 +28,7 @@ the theme under the cursor. Press `<CR>` to keep it, or `e` to edit a copy.
 - Works with **every Vim from 8.0.0000 on**, in the GUI, in 24-bit, 256,
   16 and even 8 color terminals. Tested on Vim 8.0.0000 and on the latest Vim.
 - **Plain ASCII** interface: it looks right on any terminal, even an old one.
+  In a small terminal the menu gets narrower, so the code stays visible.
 
 ## The themes
 

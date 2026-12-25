@@ -300,11 +300,21 @@ endfunction
 function! s:geometry() abort
   let sl = &lines - &cmdheight
   let cols = &columns
-  let w = cols < 90 ? cols : min([cols, max([60, cols * 45 / 100])])
+  " The box stays on the right, so that the code on the left shows the
+  " colors of the theme, even in a small terminal.
+  let w = cols < 60 ? cols : cols >= 100 ? min([70, max([60, cols * 45 / 100])])
+        \ : max([40, cols / 2])
   let preview = sl >= 26 ? len(s:preview) : 0
   let rows = max([3, sl - 7 - (preview ? preview + 1 : 0)])
+  let top = 0
+  if w == cols
+    " Too narrow for code beside the box: the box takes the bottom half.
+    let preview = 0
+    let rows = max([3, sl / 2 - 7])
+    let top = max([0, sl - rows - 7])
+  endif
   return {'sl': sl, 'w': w, 'rows': rows, 'preview': preview,
-        \ 'top': 0, 'left': cols - w}
+        \ 'top': top, 'left': cols - w}
 endfunction
 
 " ------------------------------------------------------------------ items
@@ -345,10 +355,18 @@ function! s:row(item, width) abort
   if has_key(a:item, 'name')
     let t = swatch#theme(a:item.name)
     let current = get(g:, 'swatch_theme', '') ==# a:item.name
-    let text = (current ? '= ' : '  ') . s:fit(s:cut(a:item.name, 16), 16) . ' '
-          \ . s:fit(t.background, 6) . s:fit(t.custom ? 'mine' : '', 5)
-    let hls = [['SwatchMark', 0, current ? 1 : 0], ['SwatchDim', 19, 11]]
-    for role in ['bg', 'fg'] + s:syntax_roles
+    let hls = [['SwatchMark', 0, current ? 1 : 0]]
+    if a:width >= 56
+      let text = (current ? '= ' : '  ') . s:fit(s:cut(a:item.name, 16), 16) . ' '
+            \ . s:fit(t.background, 6) . s:fit(t.custom ? 'mine' : '', 5)
+      call add(hls, ['SwatchDim', 19, 11])
+      let roles = ['bg', 'fg'] + s:syntax_roles
+    else
+      " Narrow: the name, then the background and the syntax colors.
+      let text = (current ? '= ' : '  ') . s:fit(s:cut(a:item.name, 11), 11) . ' '
+      let roles = ['bg'] + s:syntax_roles
+    endif
+    for role in roles
       if strlen(text) + 3 > a:width
         break
       endif
@@ -372,8 +390,13 @@ function! s:row(item, width) abort
   endif
   let spec = s:group_spec(a:item.group)
   let changed = has_key(st.draft.groups, a:item.group)
-  let text = (changed ? '* ' : '  ') . s:fit(a:item.group, 15) . ' '
-        \ . s:fit('fg ' . spec.fg, 13) . s:fit('bg ' . spec.bg, 13) . spec.attr
+  if a:width >= 56
+    let text = (changed ? '* ' : '  ') . s:fit(a:item.group, 15) . ' '
+          \ . s:fit('fg ' . spec.fg, 13) . s:fit('bg ' . spec.bg, 13) . spec.attr
+  else
+    let text = (changed ? '* ' : '  ') . s:fit(a:item.group, 13) . ' '
+          \ . s:fit(spec.fg, 8) . ' ' . s:fit(spec.bg, 8) . ' ' . spec.attr
+  endif
   return [text, [['SwatchMark', 0, changed ? 1 : 0], [a:item.group, 2, strlen(a:item.group)]]]
 endfunction
 
@@ -430,11 +453,18 @@ function! s:details(width) abort
     endif
     return [s:cut(role . ': ' . s:role_doc[role], a:width), s:cut(line2, a:width)]
   endif
-  return [s:cut(item.group . ': colors of the theme for this highlight group.', a:width),
-        \ 'f/F fg  b/B bg  1 bold 2 italic 3 underline 4 curl']
+  let spec = s:group_spec(item.group)
+  return [s:cut(item.group . ': fg ' . spec.fg . ', bg ' . spec.bg
+        \ . (spec.attr ==# '' ? '' : ', ' . spec.attr), a:width),
+        \ s:cut(a:width >= 50 ? 'f/F fg  b/B bg  1 bold 2 italic 3 underline 4 curl'
+        \ : 'f/F fg  b/B bg  1-4 style', a:width)]
 endfunction
 
-function! s:hints() abort
+function! s:hints(...) abort
+  if a:0 && a:1
+    return s:st.filtering ? ' <CR> done ' : s:st.page ==# 'themes'
+          \ ? ' <CR> use  e edit  q quit ' : ' w save  <Tab> page  q quit '
+  endif
   if s:st.filtering
     return ' <CR> done  <Esc> clear '
   elseif s:st.page ==# 'themes'
@@ -527,6 +557,9 @@ function! s:render() abort
   else
     let left = ' ' . (empty(st.items) ? 0 : st.sel + 1) . '/' . len(st.items) . ' '
     let hints = s:hints()
+    if strlen(left) + strlen(hints) + 4 > g.w
+      let hints = s:hints(1)
+    endif
     if strlen(left) + strlen(hints) + 4 > g.w
       let hints = ' q quit '
     endif
