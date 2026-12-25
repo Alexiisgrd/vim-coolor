@@ -10,7 +10,8 @@
 let s:save_cpo = &cpo
 set cpo&vim
 
-" Common group -> standard group.
+" Common group -> standard group, or "=attributes" for a group with only
+" attributes (bold, italic...).
 let s:common = [
       \ ['coolorKey', 'Function'],
       \ ['coolorString', 'String'],
@@ -31,6 +32,20 @@ let s:common = [
       \ ['coolorAnchor', 'Special'],
       \ ['coolorKeyword', 'Statement'],
       \ ['coolorVariable', 'Special'],
+      \ ['coolorType', 'Type'],
+      \ ['coolorFunction', 'Function'],
+      \ ['coolorConstant', 'Constant'],
+      \ ['coolorHeading', 'Title'],
+      \ ['coolorBold', '=bold'],
+      \ ['coolorItalic', '=italic'],
+      \ ['coolorBoldItalic', '=bold,italic'],
+      \ ['coolorUnderline', '=underline'],
+      \ ['coolorLink', 'Underlined'],
+      \ ['coolorUrl', 'Comment'],
+      \ ['coolorCode', 'String'],
+      \ ['coolorList', 'Statement'],
+      \ ['coolorQuote', 'Comment'],
+      \ ['coolorMath', 'Special'],
       \ ]
 
 " Format group -> common group, filled by each format.
@@ -44,20 +59,40 @@ endfunction
 " the color scheme changes (":highlight clear" removes them in old Vims).
 function! coolor#syntax#links() abort
   for [group, target] in s:common
-    execute 'highlight default link' group target
+    call s:default(group, target)
   endfor
   for [group, target] in items(s:links)
-    execute 'highlight default link' group target
+    call s:default(group, target)
   endfor
 endfunction
 
+" Link {group} to {target} (or give it the attributes "=..."), unless it has
+" colors of its own. A group that a theme colored and ":highlight clear"
+" emptied is "cleared": Vim 8.0 refuses a default link for it.
+function! s:default(group, target) abort
+  let cleared = hlexists(a:group) && execute('highlight ' . a:group) =~# 'cleared'
+  if a:target[0] ==# '='
+    let attr = a:target[1:]
+    execute 'highlight' (cleared ? '' : 'default') a:group
+          \ 'term=' . attr 'cterm=' . attr 'gui=' . attr
+  else
+    execute 'highlight' (cleared ? '' : 'default') 'link' a:group a:target
+  endif
+endfunction
+
 function! s:link(dict) abort
+  call coolor#syntax#link(a:dict)
+endfunction
+
+" Link the groups of a format to the common groups: {group: common group}.
+" Used by every builder (autoload/coolor/markup.vim, code.vim...).
+function! coolor#syntax#link(dict) abort
   for [group, target] in s:common
-    execute 'highlight default link' group target
+    call s:default(group, target)
   endfor
   call extend(s:links, a:dict)
   for [group, target] in items(a:dict)
-    execute 'highlight default link' group target
+    call s:default(group, target)
   endfor
 endfunction
 
@@ -75,6 +110,10 @@ endfunction
 function! coolor#syntax#skip(ft) abort
   return !get(g:, 'coolor_syntax', 1) || exists('b:current_syntax')
         \ || index(get(g:, 'coolor_skip', []), a:ft) >= 0 || &syntax !=# a:ft
+endfunction
+
+function! coolor#syntax#todo() abort
+  call s:todo()
 endfunction
 
 function! s:todo() abort
@@ -286,11 +325,10 @@ endfunction
 " ------------------------------------------------------- XML, HTML, SVG
 
 " {kind}: 'xml', 'svg' or 'html' (also used for xhtml).
-function! coolor#syntax#xml(kind) abort
-  let html = a:kind ==# 'html'
-  if html
-    syntax case ignore
-  endif
+" The tags, entities and comments of XML and HTML, also used by the HTML in
+" Markdown, MediaWiki and the templates. {html}: values without quotes.
+" Return the items allowed inside a tag.
+function! coolor#syntax#tags(html) abort
   call s:todo()
   syntax match coolorXmlEntity /&\%(#\d\+\|#[xX]\x\+\|[A-Za-z_][A-Za-z0-9._-]*\);/
   " Inside a tag: <name attr="value" ...>
@@ -300,13 +338,27 @@ function! coolor#syntax#xml(kind) abort
   syntax region coolorXmlValue start=/"/ end=/"/ contained contains=coolorXmlEntity
   syntax region coolorXmlValue start=/'/ end=/'/ contained contains=coolorXmlEntity
   let inside = 'coolorXmlAttr,coolorXmlTagName,coolorXmlEqual,coolorXmlValue'
-  if html
+  if a:html
     " HTML allows values without quotes: <input type=text>
     syntax match coolorXmlValue /\%(=\s*\)\@<=[^ \t\n"'=<>`]\+/ contained
   endif
   execute 'syntax region coolorXmlTag matchgroup=coolorXmlTagDelim'
-        \ 'start=+</\=\ze[A-Za-z_:]+ end=+/\=>+ contains=' . inside
+        \ 'start=+</\=\ze[A-Za-z_:]+ end=+/\=>+ contains=' . inside . ',@coolorXmlInTag'
   syntax region coolorXmlComment start=/<!--/ end=/-->/ contains=coolorTodo
+  call s:link({'coolorXmlTagName': 'coolorTag', 'coolorXmlTagDelim': 'coolorPunct',
+        \ 'coolorXmlAttr': 'coolorAttr', 'coolorXmlEqual': 'coolorPunct',
+        \ 'coolorXmlValue': 'coolorString', 'coolorXmlEntity': 'coolorEscape',
+        \ 'coolorXmlComment': 'coolorComment'})
+  return inside
+endfunction
+
+function! coolor#syntax#xml(kind) abort
+  let html = a:kind ==# 'html'
+  if html
+    syntax case ignore
+  endif
+  call s:todo()
+  let inside = coolor#syntax#tags(html)
   syntax region coolorXmlCdata matchgroup=coolorXmlDirective start=/<!\[CDATA\[/ end=/]]>/
   syntax region coolorXmlDecl matchgroup=coolorXmlDirective start=/<?[A-Za-z0-9_:-]*/ end=/?>/
         \ contains=coolorXmlAttr,coolorXmlEqual,coolorXmlValue

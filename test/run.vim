@@ -147,6 +147,52 @@ function! Test_xml_html() abort
   call assert_equal('coolorXmlTagName', s:at(8, 'script'))
 endfunction
 
+function! Test_markup() abort
+  call s:buffer('markdown', ['---', 'title: x', '---', '# Title', '',
+        \ 'a **b** *c* ***d*** `e` [f](https://g.io) <https://h.io> snake_case 2 * 3',
+        \ '- item', '> quote', '', '```', 'code', '```', '<b class="x">t</b>', 'Next', '----'])
+  call s:check('markdown', [[2, 'title', 'coolorMdMetaKey'], [4, 'Title', 'coolorMdHeading'],
+        \ [6, 'b**', 'coolorMdBold'], [6, 'c*', 'coolorMdItalic'], [6, 'd*', 'coolorMdBoldItalic'],
+        \ [6, 'e`', 'coolorMdCode'], [6, 'f]', 'coolorMdLinkText'], [6, 'https://g', 'coolorMdLinkUrl'],
+        \ [6, '<https://h', 'coolorMdUrl'], [6, 'snake', ''], [6, '2 *', ''],
+        \ [7, '-', 'coolorMdList'], [8, 'quote', 'coolorMdQuote'], [11, 'code', 'coolorMdCodeBlock'],
+        \ [13, 'class', 'coolorXmlAttr'], [14, 'Next', 'coolorMdHeading']])
+  call assert_equal('coolorHeading', s:common('coolorMdHeading'))
+  call s:buffer('mdx', ['import X from "./x"', '<X value={1} />', 'Text {name}'])
+  call s:check('mdx', [[1, 'import', 'coolorMdxKeyword'], [1, '"./x"', 'coolorMdxString'],
+        \ [2, 'X', 'coolorXmlTagName'], [2, '1', 'coolorMdxExpr'], [3, 'name', 'coolorMdxExpr']])
+  call s:buffer('rst', ['Title', '=====', '', '**b** *i* ``c`` `l <https://x.io>`_ |s|', '',
+        \ '.. note:: n', '', 'Ex::', '', '    lit', '', '.. a comment', ':f: v'])
+  call s:check('rst', [[1, 'Title', 'coolorRstHeading'], [4, 'b**', 'coolorRstBold'],
+        \ [4, 'i*', 'coolorRstItalic'], [4, 'c``', 'coolorRstCode'], [4, 'https', 'coolorRstLinkUrl'],
+        \ [4, '|s|', 'coolorRstSubst'], [6, 'note', 'coolorRstDirective'], [10, 'lit', 'coolorRstLiteral'],
+        \ [12, 'comment', 'coolorRstComment'], [13, ':f:', 'coolorRstField']])
+  call s:buffer('asciidoc', ['= Title', ':a: v', '*b* _i_ `c` link:https://x.io[t] {a}', 'NOTE: n',
+        \ '* item', '----', 'code', '----', '// c'])
+  call s:check('asciidoc', [[1, 'Title', 'coolorAdocHeading'], [2, ':a:', 'coolorAdocAttr'],
+        \ [3, 'b*', 'coolorAdocBold'], [3, 'i_', 'coolorAdocItalic'], [3, 'c`', 'coolorAdocCode'],
+        \ [3, 'link', 'coolorAdocMacro'], [3, 'https', 'coolorAdocTarget'], [3, 't]', 'coolorAdocMacroText'],
+        \ [3, '{a}', 'coolorAdocAttrRef'], [4, 'NOTE', 'coolorAdocAdmonition'], [5, '*', 'coolorAdocList'],
+        \ [7, 'code', 'coolorAdocCodeBlock'], [9, '//', 'coolorAdocComment']])
+  call s:buffer('tex', ['\section{Intro}', '\textbf{b} \emph{i} $x^2$ % c', '\begin{itemize}',
+        \ '\item one \% two', '\end{itemize}'])
+  call s:check('tex', [[1, 'Intro', 'coolorTexSectionTitle'], [2, 'b}', 'coolorTexArgBold'],
+        \ [2, 'i}', 'coolorTexArgItalic'], [2, 'x^', 'coolorTexMath'], [2, '% c', 'coolorTexComment'],
+        \ [3, 'itemize', 'coolorTexEnv'], [4, '\item', 'coolorTexItem'], [4, '\%', 'coolorTexEscape'],
+        \ [4, 'two', '']])
+  call s:buffer('org', ['#+TITLE: T', '* TODO Task :tag:', '*b* /i/ ~c~ [[https://x.io][l]]', '- item',
+        \ '#+BEGIN_SRC sh', 'ls', '#+END_SRC', '# c'])
+  call s:check('org', [[1, '#+TITLE', 'coolorOrgKeyword'], [2, 'TODO', 'coolorOrgTodo'],
+        \ [2, 'Task', 'coolorOrgHeading'], [2, ':tag:', 'coolorOrgTags'], [3, 'b*', 'coolorOrgBold'],
+        \ [3, 'i/', 'coolorOrgItalic'], [3, 'c~', 'coolorOrgCode'], [3, 'https', 'coolorOrgLinkUrl'],
+        \ [3, 'l]', 'coolorOrgLinkText'], [4, '-', 'coolorOrgList'], [6, 'ls', 'coolorOrgBlock'],
+        \ [8, '#', 'coolorOrgComment']])
+  call s:buffer('mediawiki', ['== H ==', "'''b''' ''i'' [[P|t]] {{T|k=v|{{{1}}}}}", '* item', ' pre'])
+  call s:check('mediawiki', [[1, 'H', 'coolorWikiHeading'], [2, "b'", 'coolorWikiBold'],
+        \ [2, "i'", 'coolorWikiItalic'], [2, 't]', 'coolorWikiLink'], [2, 'k=', 'coolorWikiTemplateKey'],
+        \ [2, '1', 'coolorWikiParam'], [3, '*', 'coolorWikiList'], [4, 'pre', 'coolorWikiPre']])
+endfunction
+
 function! Test_detect() abort
   for [name, ft] in [['a.jsonc', 'jsonc'], ['tsconfig.json', 'jsonc'], ['a.json5', 'json5'],
         \ ['Cargo.toml', 'toml'], ['Cargo.lock', 'toml'], ['.editorconfig', 'editorconfig'],
@@ -256,7 +302,9 @@ function! Test_ascii_links() abort
   let common = map(coolor#syntax#common(), 'v:val[0]')
   " Regions that only hold other items have no color of their own.
   let containers = ['coolorYamlFlow', 'coolorXmlTag', 'coolorXmlDecl', 'coolorXmlSubset',
-        \ 'coolorXmlDoctype', 'coolorHtmlCssTag', 'coolorHtmlCss', 'coolorHtmlJsTag', 'coolorHtmlJs']
+        \ 'coolorXmlDoctype', 'coolorHtmlCssTag', 'coolorHtmlCss', 'coolorHtmlJsTag', 'coolorHtmlJs',
+        \ 'coolorMdTableRow', 'coolorMdxEsm', 'coolorAdocTable', 'coolorTexGroup', 'coolorOrgTableRow',
+        \ 'coolorWikiTable']
   for line in split(execute('highlight'), "\n")
     let group = matchstr(line, '^coolor\w\+')
     if group !=# '' && index(common, group) < 0 && index(containers, group) < 0
@@ -515,7 +563,7 @@ function! Test_theme_from_swatch() abort
   call delete(g:coolor_vimrc)
 endfunction
 
-let s:tests = ['Test_json', 'Test_yaml', 'Test_toml_ini_env', 'Test_xml_html', 'Test_detect',
+let s:tests = ['Test_json', 'Test_yaml', 'Test_toml_ini_env', 'Test_xml_html', 'Test_markup', 'Test_detect',
       \ 'Test_pairs', 'Test_tags', 'Test_options', 'Test_ascii_links']
       \ + ['Test_theme_color', 'Test_theme_readability', 'Test_theme_engine', 'Test_theme_colorscheme', 'Test_theme_user_theme', 'Test_theme_vimrc', 'Test_theme_commands', 'Test_theme_interactive', 'Test_theme_from_swatch']
 if $COOLOR_TESTS !=# ''

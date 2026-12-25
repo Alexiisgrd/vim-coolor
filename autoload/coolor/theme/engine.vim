@@ -5,6 +5,8 @@ let s:save_cpo = &cpo
 set cpo&vim
 
 " Group: [foreground role, background role, attributes]
+" The coolor* groups are the markup groups of vim-coolor (headings, links,
+" code...); html* are used by the Markdown and HTML syntax files of Vim.
 " Roles are the palette entries, plus the computed diff_* backgrounds.
 " 'NONE' means no color (the Normal background shows through).
 let s:groups = [
@@ -93,6 +95,21 @@ let s:groups = [
       \ ['diffChanged', 'warning', 'NONE', ''],
       \ ['Cursor', 'bg', 'fg', ''],
       \ ['lCursor', 'bg', 'fg', ''],
+      \ ['coolorHeading', 'accent', 'NONE', 'bold'],
+      \ ['coolorBold', 'fg', 'NONE', 'bold'],
+      \ ['coolorItalic', 'fg', 'NONE', 'italic'],
+      \ ['coolorBoldItalic', 'fg', 'NONE', 'bold,italic'],
+      \ ['coolorUnderline', 'fg', 'NONE', 'underline'],
+      \ ['coolorLink', 'func', 'NONE', 'underline'],
+      \ ['coolorUrl', 'comment', 'NONE', ''],
+      \ ['coolorCode', 'string', 'NONE', ''],
+      \ ['coolorList', 'keyword', 'NONE', ''],
+      \ ['coolorQuote', 'comment', 'NONE', 'italic'],
+      \ ['coolorMath', 'special', 'NONE', ''],
+      \ ['htmlBold', 'fg', 'NONE', 'bold'],
+      \ ['htmlItalic', 'fg', 'NONE', 'italic'],
+      \ ['htmlBoldItalic', 'fg', 'NONE', 'bold,italic'],
+      \ ['htmlUnderline', 'fg', 'NONE', 'underline'],
       \ ]
 
 let s:links = [['StatusLineTerm', 'StatusLine'], ['StatusLineTermNC', 'StatusLineNC'],
