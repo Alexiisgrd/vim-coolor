@@ -209,6 +209,149 @@ endfunction
 
 " Type {keys} in insert mode in a new buffer of file type {ft}. The keys
 " come all at once, as when typing fast or pasting in a terminal.
+" The languages Vim may not know are colored by vim-coolor only when Vim has
+" no syntax file: build them directly to test them in every Vim.
+function! s:build(kind, ft, lines) abort
+  enew!
+  call setline(1, a:lines)
+  syntax clear
+  unlet! b:current_syntax
+  call coolor#{a:kind}#build(a:ft)
+endfunction
+
+" 1 when Vim (not vim-coolor) has a {dir}/{ft}.vim file.
+function! s:vim_has(dir, ft) abort
+  return !empty(filter(globpath(&runtimepath, a:dir . '/' . a:ft . '.vim', 0, 1),
+        \ 'stridx(fnamemodify(v:val, ":p"), s:root) != 0'))
+endfunction
+
+function! Test_code() abort
+  " Every language builds without an error.
+  for ft in coolor#code#languages()
+    call s:build('code', ft, ['x'])
+  endfor
+  call s:build('code', 'rust', ['// c TODO', '#[derive(Debug)]', 'pub fn main() -> u32 {',
+        \ "  let s = \"a\\n\"; let r = r#\"x \"y\"\"#; let c = 'a';", '  println!("{}", 0xff + 1.5e3);',
+        \ "  let x: &'a str = None; /* b /* n */ c */ 1"])
+  call s:check('rust', [[1, '// c', 'coolorCodeComment'], [1, 'TODO', 'coolorTodo'],
+        \ [2, '#[', 'coolorCodePre'], [3, 'pub', 'coolorCodeKeyword'], [3, 'main', 'coolorCodeFunction'],
+        \ [3, 'u32', 'coolorCodeType'], [4, '"a', 'coolorCodeString'], [4, '\n', 'coolorCodeEscape'],
+        \ [4, 'r#', 'coolorCodeString'], [4, 'y"', 'coolorCodeString'], [4, "'a'", 'coolorCodeString'],
+        \ [5, 'println!', 'coolorCodePre'], [5, '0xff', 'coolorCodeNumber'], [5, '1.5e3', 'coolorCodeNumber'],
+        \ [6, "'a str", 'coolorCodeVar'], [6, 'None', 'coolorCodeConstant'], [6, 'c */', 'coolorCodeComment'],
+        \ [6, ' 1', '']])
+  call assert_equal('coolorKeyword', s:common('coolorCodeKeyword'))
+  call s:build('code', 'typescript', ['import { x } from "./x";', '@Component({})',
+        \ 'export class Foo<T> { private n: number = 42; s = `a ${b} c`; }'])
+  call s:check('typescript', [[1, 'import', 'coolorCodeKeyword'], [1, '"./x"', 'coolorCodeString'],
+        \ [2, '@Component', 'coolorCodePre'], [3, 'Foo', 'coolorCodeType'], [3, 'number', 'coolorCodeType'],
+        \ [3, '42', 'coolorCodeNumber'], [3, '`a', 'coolorCodeString'], [3, '${b}', 'coolorCodeInterp']])
+  call s:build('code', 'typescriptreact', ['const a = b < c;',
+        \ 'return <div className="x" onClick={() => go(1)}>Hi</div>;'])
+  call s:check('typescriptreact', [[1, '< c', ''], [2, 'div', 'coolorXmlTagName'],
+        \ [2, 'className', 'coolorXmlAttr'], [2, '"x"', 'coolorXmlValue'], [2, 'go', 'coolorCodeFunction'],
+        \ [2, '1)', 'coolorCodeNumber'], [2, 'div>;', 'coolorXmlTagName']])
+  call s:build('code', 'terraform', ['# c', 'resource "aws" "web" {', '  ami = "a-${var.id}"',
+        \ '  n = 2', '}'])
+  call s:check('terraform', [[1, '#', 'coolorCodeComment'], [2, 'resource', 'coolorCodeSection'],
+        \ [2, '"aws"', 'coolorCodeString'], [3, 'ami', 'coolorCodeKey'], [3, '${', 'coolorCodeInterp'],
+        \ [4, '2', 'coolorCodeNumber']])
+  call s:build('code', 'nix', ['{ pkgs ? import <nixpkgs> {} }:', "let name = \"x\"; in { s = '' m ''; } # c"])
+  call s:check('nix', [[1, 'import', 'coolorCodeKeyword'], [1, '<nixpkgs>', 'coolorCodeVar'],
+        \ [2, 'name', 'coolorCodeKey'], [2, "'' m", 'coolorCodeString'], [2, '# c', 'coolorCodeComment']])
+  call s:build('code', 'ps1', ['function Get-X([string]$Name) { if ($Name -eq "a$Name") { $true } } # c'])
+  call s:check('ps1', [[1, 'function', 'coolorCodeKeyword'], [1, 'Get-X', 'coolorCodeFunc'],
+        \ [1, '[string]', 'coolorCodeType'], [1, '$Name)', 'coolorCodeVar'], [1, '-eq', 'coolorCodeKeyword'],
+        \ [1, '"a', 'coolorCodeString'], [1, '$Name"', 'coolorCodeInterp'], [1, '$true', 'coolorCodeConst'],
+        \ [1, '# c', 'coolorCodeComment']])
+  call s:build('code', 'cypher', ['MATCH (n:Person) WHERE n.x CONTAINS $v RETURN n // c'])
+  call s:check('cypher', [[1, 'MATCH', 'coolorCodeKeyword'], [1, ':Person', 'coolorCodeType'],
+        \ [1, 'CONTAINS', 'coolorCodeKeyword'], [1, '$v', 'coolorCodeVar'], [1, '//', 'coolorCodeComment']])
+  call s:build('code', 'elixir', ['def run(x), do: {:ok, "v#{x}", key: nil} # c'])
+  call s:check('elixir', [[1, 'def', 'coolorCodeKeyword'], [1, ':ok', 'coolorCodeConst'],
+        \ [1, '#{x}', 'coolorCodeInterp'], [1, 'key:', 'coolorCodeKey'], [1, 'nil', 'coolorCodeConstant'],
+        \ [1, '# c', 'coolorCodeComment']])
+  call assert_equal('// %s', coolor#code#commentstring('rust'))
+  call assert_equal('# %s', coolor#code#commentstring('terraform'))
+  call assert_equal(';; %s', coolor#code#commentstring('wat'))
+endfunction
+
+function! Test_templates() abort
+  for ft in coolor#template#languages()
+    call s:build('template', ft, ['x'])
+  endfor
+  call s:build('template', 'handlebars', ['<ul>{{#each items}}<li class="{{cls}}">{{name}}</li>{{/each}}{{! n }}</ul>'])
+  call s:check('handlebars', [[1, 'ul', 'coolorXmlTagName'], [1, '{{#', 'coolorTplDelim'],
+        \ [1, '#each', 'coolorTplKeyword'], [1, 'cls', 'coolorTplBlock'], [1, '{{!', 'coolorTplComment'],
+        \ [1, '/each', 'coolorTplKeyword']])
+  call s:build('template', 'jinja', ['<p>{% if user %}{{ user.name | upper }}{% endif %}</p>{# c #}'])
+  call s:check('jinja', [[1, 'if', 'coolorTplKeyword'], [1, 'upper', 'coolorTplFunc'],
+        \ [1, 'endif', 'coolorTplKeyword'], [1, '{# c', 'coolorTplComment'], [1, 'p>', 'coolorXmlTagName']])
+  call s:build('template', 'blade', ['@if($a) {{ $b }} @endif {{-- c --}}'])
+  call s:check('blade', [[1, '@if', 'coolorTplKeyword'], [1, '$a', 'coolorTplVar'],
+        \ [1, '$b', 'coolorTplVar'], [1, '{{--', 'coolorTplComment']])
+  call s:build('template', 'pug', ['//- c', 'div.box#main(title="x") Hi #{name}', '  p= user.name',
+        \ '  +mixin'])
+  call s:check('pug', [[1, '//-', 'coolorTplComment'], [2, 'div', 'coolorTplTag'], [2, '.box', 'coolorTplClass'],
+        \ [2, 'title', 'coolorTplAttr'], [2, '"x"', 'coolorTplString'], [2, 'Hi', ''], [2, '#{', 'coolorTplInterp'],
+        \ [3, '= user', 'coolorTplCodeAfter'], [4, '+mixin', 'coolorTplFunc']])
+  call assert_equal('{{!-- %s --}}', coolor#template#commentstring('handlebars'))
+  call assert_equal('<!-- %s -->', coolor#template#commentstring('vue'))
+endfunction
+
+function! Test_special() abort
+  for ft in coolor#special#languages()
+    call s:build('special', ft, ['x'])
+  endfor
+  call s:build('special', 'csv', ['a,"b, c",d', '1,2,3'])
+  call s:check('csv', [[1, 'a', 'coolorSpCol0'], [1, '"b', 'coolorSpCol1'], [1, 'd', 'coolorSpCol2'],
+        \ [1, ',d', 'coolorSpSep1'], [2, '3', 'coolorSpCol2']])
+  call s:build('special', 'log', ['2026-03-14T10:20:30Z ERROR [main] k=v "m" 10.0.0.1 https://x.io/a',
+        \ 'Mar 14 10:20:30 WARN x', '    at Foo.bar(Foo.java:1)'])
+  call s:check('log', [[1, '2026', 'coolorSpDate'], [1, 'ERROR', 'coolorSpError'], [1, '[main]', 'coolorSpAttr'],
+        \ [1, 'k=', 'coolorSpKey'], [1, '"m"', 'coolorSpString'], [1, '10.0', 'coolorSpConst'],
+        \ [1, 'https', 'coolorSpUrl'], [2, 'Mar', 'coolorSpDate'], [2, 'WARN', 'coolorSpWarn'],
+        \ [3, 'at', 'coolorSpDebug']])
+  call s:build('special', 'gomod', ['module example.com/m // c', 'go 1.22', 'require golang.org/x/text v0.14.0'])
+  call s:check('gomod', [[1, 'module', 'coolorSpKeyword'], [1, 'example', 'coolorSpString'],
+        \ [1, '//', 'coolorSpComment'], [2, '1.22', 'coolorSpNumber'], [3, 'v0', 'coolorSpNumber']])
+  call s:build('special', 'http', ['### R', 'GET https://x.io/{{id}} HTTP/1.1', 'Accept: a'])
+  call s:check('http', [[1, '###', 'coolorSpHeading'], [2, 'GET', 'coolorSpKeyword'],
+        \ [2, 'https', 'coolorSpUrl'], [2, '{{id}}', 'coolorSpVar'], [2, 'HTTP/', 'coolorSpConst'],
+        \ [3, 'Accept', 'coolorSpKey']])
+  call s:build('special', 'gitignore', ['# c', '!keep', '*.o'])
+  call s:check('gitignore', [[1, '#', 'coolorSpComment'], [2, '!', 'coolorSpKeyword'], [3, '*', 'coolorSpVar']])
+endfunction
+
+" Vim's own syntax file wins; vim-coolor's runs only when Vim has none.
+function! Test_fallback() abort
+  for [ft, line, text, group] in [['typescript', 'let x = 1', 'let', 'coolorCodeKeyword'],
+        \ ['rust', 'fn x() {}', 'fn', 'coolorCodeKeyword'],
+        \ ['gosum', 'golang.org/x/text v0.14.0 h1:abc=', 'golang', 'coolorSpString']]
+    call s:buffer(ft, [line])
+    call assert_equal(s:vim_has('syntax', ft) ? '' : group,
+          \ s:at(1, text) =~# '^coolor' ? s:at(1, text) : '', ft)
+  endfor
+  let g:coolor_skip = ['gosum']
+  call s:buffer('gosum', ['golang.org/x/text v0.14.0 h1:abc='])
+  call assert_equal('', s:at(1, 'golang') =~# '^coolor' ? s:at(1, 'golang') : '')
+  unlet g:coolor_skip
+endfunction
+
+" The 'commentstring' of the languages: vim-coolor's when Vim has no
+" file type plugin that sets one.
+function! Test_commentstring() abort
+  for [ft, cms] in [['rust', '// %s'], ['terraform', '# %s'], ['handlebars', '{{!-- %s --}}'],
+        \ ['gomod', '// %s'], ['csv', '#%s'], ['jsonc', '//%s']]
+    call s:buffer(ft, [''])
+    if s:vim_has('ftplugin', ft)
+      call assert_notequal('/*%s*/', &l:commentstring, ft)
+    else
+      call assert_equal(cms, &l:commentstring, ft)
+    endif
+  endfor
+endfunction
+
 function! s:type(ft, keys) abort
   enew!
   execute 'setfiletype' a:ft
@@ -248,6 +391,9 @@ function! Test_tags() abort
   call setline(4, '      ')
   call feedkeys("GA</\<Esc>", 'xt')
   call assert_equal('  </list>', getline(4))
+  " The templates are HTML: their tags close too.
+  call assert_equal(['<p>Hi<br>{{ name }}</p>'], s:type('vue', '<p>Hi<br>{{ name }}</'))
+  call assert_equal(['<li class="{{c}}"></li>'], s:type('handlebars', '<li class="{{c}}">'))
   " An existing closing tag is not doubled.
   call s:buffer('html', ['<b></b>'])
   call feedkeys("03li</\<Esc>", 'xt')
@@ -299,12 +445,18 @@ function! Test_ascii_links() abort
   for ft in coolor#syntax#filetypes()
     call s:buffer(ft, [''])
   endfor
+  for kind in ['code', 'template', 'special']
+    for ft in coolor#{kind}#languages()
+      call s:build(kind, ft, [''])
+    endfor
+  endfor
   let common = map(coolor#syntax#common(), 'v:val[0]')
   " Regions that only hold other items have no color of their own.
   let containers = ['coolorYamlFlow', 'coolorXmlTag', 'coolorXmlDecl', 'coolorXmlSubset',
         \ 'coolorXmlDoctype', 'coolorHtmlCssTag', 'coolorHtmlCss', 'coolorHtmlJsTag', 'coolorHtmlJs',
         \ 'coolorMdTableRow', 'coolorMdxEsm', 'coolorAdocTable', 'coolorTexGroup', 'coolorOrgTableRow',
-        \ 'coolorWikiTable']
+        \ 'coolorWikiTable', 'coolorCodeJsxExpr', 'coolorTplBlock', 'coolorTplFrontMatter',
+        \ 'coolorTplAttrs', 'coolorSpRow']
   for line in split(execute('highlight'), "\n")
     let group = matchstr(line, '^coolor\w\+')
     if group !=# '' && index(common, group) < 0 && index(containers, group) < 0
@@ -563,8 +715,9 @@ function! Test_theme_from_swatch() abort
   call delete(g:coolor_vimrc)
 endfunction
 
-let s:tests = ['Test_json', 'Test_yaml', 'Test_toml_ini_env', 'Test_xml_html', 'Test_markup', 'Test_detect',
-      \ 'Test_pairs', 'Test_tags', 'Test_options', 'Test_ascii_links']
+let s:tests = ['Test_json', 'Test_yaml', 'Test_toml_ini_env', 'Test_xml_html', 'Test_markup',
+      \ 'Test_code', 'Test_templates', 'Test_special', 'Test_fallback', 'Test_detect',
+      \ 'Test_commentstring', 'Test_pairs', 'Test_tags', 'Test_options', 'Test_ascii_links']
       \ + ['Test_theme_color', 'Test_theme_readability', 'Test_theme_engine', 'Test_theme_colorscheme', 'Test_theme_user_theme', 'Test_theme_vimrc', 'Test_theme_commands', 'Test_theme_interactive', 'Test_theme_from_swatch']
 if $COOLOR_TESTS !=# ''
   let s:tests = split($COOLOR_TESTS)

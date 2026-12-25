@@ -97,11 +97,38 @@ function! coolor#syntax#link(dict) abort
 endfunction
 
 " The file types colored by vim-coolor.
-let s:filetypes = ['json', 'jsonc', 'json5', 'yaml', 'xml', 'svg', 'html', 'xhtml',
+let s:filetypes = ['json', 'jsonc', 'json5', 'jsonl', 'yaml', 'xml', 'svg', 'html', 'xhtml', 'xslt', 'xsd',
       \ 'toml', 'dosini', 'cfg', 'editorconfig', 'jproperties', 'dotenv']
+let s:markup = ['markdown', 'mdx', 'rst', 'asciidoc', 'tex', 'plaintex', 'org', 'mediawiki']
+
+" The markup languages (autoload/coolor/markup.vim), always colored by
+" vim-coolor like the data formats.
+function! coolor#syntax#markup() abort
+  return copy(s:markup)
+endfunction
+
+" Every file type vim-coolor colors: its own (data, markup) and the ones it
+" colors when Vim cannot (code, templates, special formats).
+function! coolor#syntax#all() abort
+  return s:filetypes + s:markup + coolor#code#languages() + ['terraform', 'terraform-vars']
+        \ + coolor#template#languages() + coolor#special#languages()
+endfunction
 
 function! coolor#syntax#filetypes() abort
   return copy(s:filetypes)
+endfunction
+
+" For a language that vim-coolor colors only when Vim cannot (Rust, Vue...):
+" 1 when the syntax file must step aside, because the coloring is off, {ft}
+" is in g:coolor_skip, or Vim or another plugin has a syntax file for {ft}.
+function! coolor#syntax#fallback(ft) abort
+  if !get(g:, 'coolor_syntax', 1) || exists('b:current_syntax')
+        \ || index(get(g:, 'coolor_skip', []), a:ft) >= 0
+    return 1
+  endif
+  let files = globpath(&runtimepath, 'syntax/' . a:ft . '.vim', 0, 1)
+  call filter(files, 'v:val !~# ''[/\\]after[/\\]syntax[/\\]''')
+  return len(files) > 1
 endfunction
 
 " 1 when the syntax file of {ft} must let Vim's own syntax file run: the

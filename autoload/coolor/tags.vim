@@ -14,8 +14,10 @@ for s:t in ['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link',
 endfor
 unlet s:t
 
+" HTML rules (void elements, any case, <script> and <style>): HTML and the
+" templates made of HTML.
 function! s:html() abort
-  return &filetype =~# '^x\=html$'
+  return &filetype =~# '^\%(x\=html\|vue\|svelte\|astro\|handlebars\|mustache\|twig\|jinja\|ejs\|blade\|razor\|aspx\|velocity\|freemarker\|php\|eruby\|jsp\|liquid\|htmldjango\)$'
 endfunction
 
 function! s:is_void(name) abort

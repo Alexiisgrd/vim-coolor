@@ -4,7 +4,9 @@
 let s:save_cpo = &cpo
 set cpo&vim
 
-let s:tag_types = ['xml', 'svg', 'html', 'xhtml']
+let s:tag_types = ['xml', 'svg', 'html', 'xhtml', 'xslt', 'xsd', 'vue', 'svelte', 'astro',
+      \ 'handlebars', 'mustache', 'twig', 'jinja', 'ejs', 'blade', 'razor', 'aspx', 'velocity',
+      \ 'freemarker']
 
 let s:comments = {'jsonc': '//%s', 'json5': '//%s', 'toml': '#%s', 'dotenv': '#%s',
       \ 'editorconfig': '#%s', 'yaml': '#%s', 'dosini': ';%s', 'cfg': '#%s',
@@ -20,12 +22,26 @@ endfunction
 
 " Called for every buffer of a vim-coolor file type (FileType event).
 function! coolor#setup() abort
-  if index(coolor#syntax#filetypes(), &filetype) < 0
-        \ || index(get(g:, 'coolor_skip', []), &filetype) >= 0
+  let ft = &filetype
+  if ft ==# '' || index(get(g:, 'coolor_skip', []), ft) >= 0
     return
   endif
-  if has_key(s:comments, &filetype) && (&l:commentstring ==# '' || &l:commentstring ==# '/*%s*/')
-    let &l:commentstring = s:comments[&filetype]
+  " The 'commentstring' of the languages Vim 8.0 does not know (it puts a
+  " C comment by default).
+  if &l:commentstring ==# '' || &l:commentstring =~# '^/\*\s*%s\s*\*/$'
+    let cms = get(s:comments, ft, '')
+    for kind in ['code', 'template', 'special']
+      if cms ==# ''
+        let cms = coolor#{kind}#commentstring(ft)
+      endif
+    endfor
+    if cms !=# ''
+      let &l:commentstring = cms
+    endif
+  endif
+  " Brackets and tags: the data formats, XML, HTML and the templates.
+  if index(coolor#syntax#filetypes(), ft) < 0 && index(s:tag_types, ft) < 0
+    return
   endif
   " Vim's XML indent only indents lines whose syntax groups have "xml" in
   " lower case in their names, which ours (coolorXml...) do not.
@@ -78,7 +94,7 @@ endfunction
 
 " :CoolorToggle - automatic closing on or off in the current buffer.
 function! coolor#toggle() abort
-  if index(coolor#syntax#filetypes(), &filetype) < 0
+  if index(coolor#syntax#filetypes(), &filetype) < 0 && index(s:tag_types, &filetype) < 0
     echohl WarningMsg
     echo 'Coolor: not a file type of vim-coolor (' . (&filetype ==# '' ? 'none' : &filetype) . ')'
     echohl None
@@ -98,7 +114,7 @@ function! coolor#refresh(...) abort
   set hidden
   try
     for buf in filter(range(1, bufnr('$')), 'bufloaded(v:val)')
-      if index(coolor#syntax#filetypes(), getbufvar(buf, '&filetype')) >= 0
+      if index(coolor#syntax#all(), getbufvar(buf, '&filetype')) >= 0
         execute 'noautocmd silent keepalt keepjumps buffer' buf
         call coolor#setup()
         let &l:syntax = &l:syntax
