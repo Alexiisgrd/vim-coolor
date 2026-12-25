@@ -45,7 +45,7 @@ function! coolor#theme#store#save(name, theme) abort
   let lines = [
         \ '" vim-coolor theme "' . a:name . '", made with :Coolor.',
         \ '" Edit the colors here or with :Coolor, then run :Coolor to reload.',
-        \ '" Roles: see :help coolor-roles. Groups: see :help coolor-groups.',
+        \ '" Roles: see :help coolor-roles. Groups: see :help coolor-theme-groups.',
         \ '',
         \ 'call coolor#theme#define(' . string(a:name) . ', {',
         \ '      \ ''base'': ' . string(get(a:theme, 'base', '')) . ',',

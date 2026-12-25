@@ -468,7 +468,7 @@ function! Test_options() abort
   " vim-tuner sees the options.
   let reg = g:tuner_registry['vim-coolor']
   call assert_equal(['coolor_theme', 'coolor_italic', 'coolor_transparent',
-        \ 'coolor_syntax', 'coolor_pairs', 'coolor_tags', 'coolor_detect', 'coolor_skip'],
+        \ 'coolor_syntax', 'coolor_pairs', 'coolor_tags', 'coolor_detect', 'coolor_skip', 'coolor_fenced'],
         \ map(copy(reg.options), 'v:val.name'))
   call assert_equal('', coolor#refresh())
 endfunction

@@ -1,4 +1,4 @@
-" coolor.vim - color themes, one coloring for data and markup files, and
+" coolor.vim - color themes, one coloring for data, markup and code, and
 " brackets, quotes and tags closed as you type.
 " Run :Coolor to choose a theme, e to edit a copy of it.
 " Requires: Vim 8.0 or later.
@@ -51,7 +51,7 @@ if !exists('g:tuner_registry')
   let g:tuner_registry = {}
 endif
 let g:tuner_registry['vim-coolor'] = {
-      \ 'description': 'Color themes (:Coolor), one coloring for data and markup files, closes brackets and tags.',
+      \ 'description': 'Color themes (:Coolor), one coloring for data, markup and code, closes brackets and tags.',
       \ 'options': [
       \   {'name': 'coolor_theme', 'type': 'choice', 'choices': 'coolor#theme#names',
       \    'default': 'ember', 'save': 0, 'on_change': 'coolor#theme#tuner_changed', 'preview': 1,
@@ -67,11 +67,13 @@ let g:tuner_registry['vim-coolor'] = {
       \   {'name': 'coolor_pairs', 'type': 'bool', 'default': 1, 'on_change': 'coolor#refresh',
       \    'description': 'Close ( [ { " '' as you type, step over the closing one.'},
       \   {'name': 'coolor_tags', 'type': 'bool', 'default': 1, 'on_change': 'coolor#refresh',
-      \    'description': 'XML/HTML/SVG: > adds the closing tag, </ completes it.'},
+      \    'description': 'XML/HTML/SVG and templates: > adds the closing tag, </ completes it.'},
       \   {'name': 'coolor_detect', 'type': 'bool', 'default': 1,
-      \    'description': 'Detect jsonc, json5, toml, .env, .editorconfig (when Vim starts).'},
+      \    'description': 'Give the files of today their file type: .ts, .rs, .vue, .tf... (when Vim starts).'},
       \   {'name': 'coolor_skip', 'type': 'expr', 'default': [], 'on_change': 'coolor#refresh',
       \    'description': 'File types left to Vim, e.g. [''html'', ''xml''].'},
+      \   {'name': 'coolor_fenced', 'type': 'expr', 'default': [], 'on_change': 'coolor#refresh',
+      \    'description': 'Languages colored in the code blocks of markup, e.g. [''python'', ''js=javascript''].'},
       \ ]}
 
 let &cpo = s:save_cpo
