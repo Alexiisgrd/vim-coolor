@@ -222,9 +222,10 @@ session, the vimrc is copied to `vimrc.swatch.bak`.
 ## With vim-tuner
 
 vim-swatch does not need [vim-tuner](https://github.com/Alexiisgrd/vim-tuner),
-but declares its options for it. In `:Tuner vim-swatch`, `swatch_theme`
-cycles through every theme (yours included) with `<Space>`, `+` and `-`, and
-the change applies at once. The theme, italic and transparent options are
+but declares its options for it. In `:Tuner vim-swatch`, `<CR>` on
+`swatch_theme` lists every theme (yours included): `<CR>` applies one and
+stays in the list, with the code behind in its new colors, so you can try
+them one after the other. The theme, italic and transparent options are
 saved by vim-swatch in its own block, so both plugins keep working on their
 own.
 

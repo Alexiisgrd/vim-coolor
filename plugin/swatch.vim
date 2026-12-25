@@ -37,7 +37,7 @@ let g:tuner_registry['vim-swatch'] = {
       \ 'description': 'Pick, customize and create color themes (:Swatch).',
       \ 'options': [
       \   {'name': 'swatch_theme', 'type': 'choice', 'choices': 'swatch#names',
-      \    'default': 'ember', 'save': 0, 'on_change': 'swatch#tuner_changed',
+      \    'default': 'ember', 'save': 0, 'on_change': 'swatch#tuner_changed', 'preview': 1,
       \    'description': 'The color theme. :Swatch shows them all with a preview.'},
       \   {'name': 'swatch_italic', 'type': 'bool', 'default': 1,
       \    'save': 0, 'on_change': 'swatch#tuner_changed',

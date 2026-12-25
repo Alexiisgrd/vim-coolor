@@ -259,7 +259,9 @@ Linux console.
 
 vim-swatch does not need vim-tuner, but it declares its options for it:
 in :Tuner, "vim-swatch" lists g:swatch_theme (with the names of all the
-themes, yours included), g:swatch_italic and g:swatch_transparent. A change
+themes, yours included), g:swatch_italic and g:swatch_transparent. <CR> on
+g:swatch_theme lists the themes: <CR> applies one and stays in the list,
+with the code behind it in its new colors, to try the next one. A change
 made there is applied at once and saved by vim-swatch in its own block of
 the vimrc, not in the block of vim-tuner. This needs vim-tuner from
 2026-12 or later (the "save" and "on_change" keys); older versions show the
