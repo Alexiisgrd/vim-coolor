@@ -338,6 +338,39 @@ function! Test_fallback() abort
   unlet g:coolor_skip
 endfunction
 
+" The names of today, in every Vim (Vim 8.0 takes .rs for Hercules, .ts for
+" XML, .tf for TinyFugue...).
+function! Test_detect_languages() abort
+  for [name, ft, text] in [['a.rs', 'rust', []], ['a.ts', 'typescript', ['let x = 1']],
+        \ ['tr.ts', 'xml', ['<?xml version="1.0"?>']], ['a.tsx', 'typescriptreact', []],
+        \ ['a.kt', 'kotlin', []], ['a.swift', 'swift', []], ['a.dart', 'dart', []], ['a.zig', 'zig', []],
+        \ ['main.tf', 'terraform', ['resource "a" "b" {}']], ['a.tfvars', 'terraform-vars', []],
+        \ ['a.nix', 'nix', []], ['a.ex', 'elixir', ['defmodule A do']], ['a.exs', 'elixir', []],
+        \ ['a.fs', 'fsharp', ['let x = 1']], ['a.edn', 'clojure', ['{:a 1}']], ['a.vue', 'vue', []],
+        \ ['a.svelte', 'svelte', []], ['a.astro', 'astro', []], ['a.hbs', 'handlebars', []],
+        \ ['a.j2', 'jinja', []], ['a.twig', 'twig', []], ['a.pug', 'pug', []], ['a.ejs', 'ejs', []],
+        \ ['a.blade.php', 'blade', []], ['a.cshtml', 'razor', []], ['a.ps1', 'ps1', []],
+        \ ['a.fish', 'fish', []], ['a.graphql', 'graphql', []], ['a.prisma', 'prisma', []],
+        \ ['a.csv', 'csv', []], ['a.tsv', 'tsv', []], ['a.log', 'log', []], ['a.http', 'http', []],
+        \ ['go.mod', 'gomod', []], ['go.sum', 'gosum', []], ['.gitignore', 'gitignore', []],
+        \ ['.dockerignore', 'gitignore', []], ['.gitattributes', 'gitattributes', []],
+        \ ['a.vtt', 'webvtt', []], ['a.srt', 'srt', []], ['a.gd', 'gdscript', []], ['a.glsl', 'glsl', []],
+        \ ['a.hlsl', 'hlsl', []], ['a.wgsl', 'wgsl', []], ['a.mdx', 'mdx', []], ['a.org', 'org', []],
+        \ ['a.wiki', 'mediawiki', []], ['a.sln', 'solution', []], ['a.csproj', 'xml', []],
+        \ ['a.map', 'json', ['{"version":3}']], ['web.config', 'xml', ['<configuration/>']],
+        \ ['yarn.lock', 'yaml', ['# yarn lockfile v1']], ['a.lock', 'json', ['{']],
+        \ ['site.pp', 'puppet', ['class foo {']], ['a.unity', 'yaml', []], ['Containerfile', 'dockerfile', []],
+        \ ['app.service', 'systemd', []], ['meson.build', 'meson', []], ['a.mjs', 'javascript', []]]
+    execute 'silent noautocmd enew!'
+    call setline(1, text)
+    execute 'silent file' fnameescape(tempname() . '/' . name)
+    filetype detect
+    call assert_equal(ft, &filetype, name)
+    setlocal nomodified
+  endfor
+  enew!
+endfunction
+
 " The 'commentstring' of the languages: vim-coolor's when Vim has no
 " file type plugin that sets one.
 function! Test_commentstring() abort
@@ -717,7 +750,7 @@ endfunction
 
 let s:tests = ['Test_json', 'Test_yaml', 'Test_toml_ini_env', 'Test_xml_html', 'Test_markup',
       \ 'Test_code', 'Test_templates', 'Test_special', 'Test_fallback', 'Test_detect',
-      \ 'Test_commentstring', 'Test_pairs', 'Test_tags', 'Test_options', 'Test_ascii_links']
+      \ 'Test_detect_languages', 'Test_commentstring', 'Test_pairs', 'Test_tags', 'Test_options', 'Test_ascii_links']
       \ + ['Test_theme_color', 'Test_theme_readability', 'Test_theme_engine', 'Test_theme_colorscheme', 'Test_theme_user_theme', 'Test_theme_vimrc', 'Test_theme_commands', 'Test_theme_interactive', 'Test_theme_from_swatch']
 if $COOLOR_TESTS !=# ''
   let s:tests = split($COOLOR_TESTS)
