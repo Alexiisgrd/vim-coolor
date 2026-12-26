@@ -13,7 +13,8 @@ let s:save_cpo = &cpo
 set cpo&vim
 
 command! -bar CoolorToggle call coolor#toggle()
-command! -nargs=? -complete=customlist,s:complete Coolor call coolor#theme#open(<q-args>, 0)
+command! -bang -nargs=? -complete=customlist,s:complete Coolor
+      \ call coolor#theme#open(<q-args>, 0, <bang>0)
 command! -nargs=? -complete=customlist,s:complete CoolorEdit
       \ call coolor#theme#open(<q-args> ==# '' ? get(g:, 'coolor_theme', 'ember') : <q-args>, 1)
 
@@ -38,6 +39,9 @@ augroup coolor
   autocmd ColorScheme * call coolor#syntax#links() | call coolor#accent#refresh()
   " Each kind of file has its own style (g:coolor_accents).
   autocmd BufEnter,WinEnter,Syntax * call coolor#accent#apply()
+  " Each file type may have its own theme (g:coolor_themes).
+  " nested: the ColorScheme event of the new theme must run (links, styles).
+  autocmd BufEnter,WinEnter,FileType * nested call coolor#theme#follow()
 augroup END
 
 " When the vimrc sets g:coolor_theme but ':colorscheme coolor' could not run

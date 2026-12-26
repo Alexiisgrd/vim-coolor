@@ -14,6 +14,7 @@ let s:user = {}
 let s:st = {}
 let s:loaded = 0
 let s:applying = 0
+let s:shown = ''      " the name of the theme on the screen
 
 " ----------------------------------------------------------------- themes
 
@@ -70,19 +71,49 @@ function! coolor#theme#names() abort
         \ + sort(filter(keys(s:user), '!s:is_builtin(v:val)'))
 endfunction
 
-" Called by colors/coolor.vim: apply g:coolor_theme.
+" The theme of buffer {buf} (default: the current one): the theme chosen for
+" its file type (g:coolor_themes), else the default theme (g:coolor_theme).
+function! coolor#theme#for_buffer(...) abort
+  let buf = a:0 ? a:1 : bufnr('%')
+  return coolor#theme#has_own(buf) ? g:coolor_themes[getbufvar(buf, '&filetype')]
+        \ : get(g:, 'coolor_theme', 'ember')
+endfunction
+
+" Does the file type of buffer {buf} have a theme of its own?
+function! coolor#theme#has_own(buf) abort
+  let ft = getbufvar(a:buf, '&filetype')
+  let themes = get(g:, 'coolor_themes', {})
+  return ft !=# '' && type(themes) == type({}) && has_key(themes, ft)
+        \ && !empty(coolor#theme#theme(themes[ft]))
+endfunction
+
+" Entering a window: colors apply to the whole screen, so when its file
+" type has another theme than the one shown, show that theme.
+function! coolor#theme#follow() abort
+  if s:applying || get(g:, 'colors_name', '') !=# 'coolor' || &buftype !=# ''
+        \ || (has_key(s:st, 'bufnr') && bufexists(s:st.bufnr))
+    return
+  endif
+  if coolor#theme#for_buffer() !=# s:shown
+    colorscheme coolor
+  endif
+endfunction
+
+" Called by colors/coolor.vim: apply the theme of the current buffer.
 function! coolor#theme#load_current() abort
   if s:applying
     return
   endif
-  let name = get(g:, 'coolor_theme', 'ember')
+  let name = coolor#theme#for_buffer()
   let theme = coolor#theme#theme(name)
   if empty(theme)
     echohl WarningMsg
     echomsg 'Coolor: unknown theme "' . name . '", using "ember"'
     echohl None
     let theme = coolor#theme#theme('ember')
+    let name = 'ember'
   endif
+  let s:shown = name
   call s:apply(theme)
 endfunction
 
@@ -93,15 +124,44 @@ function! s:apply(theme) abort
   finally
     let s:applying = 0
   endtry
+  " In the picker, no ':colorscheme', so no ColorScheme event: put back the
+  " links of the formats and the style of the file being edited.
+  if has_key(s:st, 'orig_win') && has_key(s:st, 'bufnr') && bufexists(s:st.bufnr)
+    call coolor#syntax#links()
+    let info = getwininfo(s:st.orig_win)
+    if !empty(info)
+      call coolor#accent#preview(a:theme, info[0].bufnr, s:st.orig_ft !=# '')
+    endif
+  endif
 endfunction
 
 " Use a theme: apply it, and save it in the vimrc when {save} is set.
-function! coolor#theme#use(name, save) abort
+" Optional {filetype}: the theme of that file type only (g:coolor_themes);
+" without it, the default theme of every file (g:coolor_theme).
+function! coolor#theme#use(name, save, ...) abort
   if empty(coolor#theme#theme(a:name))
     echohl ErrorMsg | echomsg 'Coolor: unknown theme "' . a:name . '"' | echohl None
     return ''
   endif
-  let g:coolor_theme = a:name
+  let ft = a:0 ? a:1 : ''
+  if ft ==# ''
+    let g:coolor_theme = a:name
+  else
+    if type(get(g:, 'coolor_themes', 0)) != type({})
+      let g:coolor_themes = {}
+    endif
+    let g:coolor_themes[ft] = a:name
+  endif
+  colorscheme coolor
+  return a:save ? coolor#theme#store#write_vimrc() : ''
+endfunction
+
+" File type {filetype} goes back to the default colors: the default theme,
+" and the style of its kind of file.
+function! coolor#theme#reset(ft, save) abort
+  if type(get(g:, 'coolor_themes', 0)) == type({}) && has_key(g:coolor_themes, a:ft)
+    call remove(g:coolor_themes, a:ft)
+  endif
   colorscheme coolor
   return a:save ? coolor#theme#store#write_vimrc() : ''
 endfunction
@@ -289,6 +349,8 @@ function! s:close_window() abort
     execute 'noautocmd silent! bwipeout! ' . st.bufnr
   endif
   call win_gotoid(st.orig_win)
+  " Back in the window of the file, with no autocommand: its style.
+  call coolor#accent#refresh()
   for [name, value] in items(get(st, 'options', {}))
     execute 'let &' . name . ' = value'
   endfor
@@ -467,13 +529,15 @@ endfunction
 
 function! s:hints(...) abort
   if a:0 && a:1
-    return s:st.filtering ? ' <CR> done ' : s:st.page ==# 'themes'
-          \ ? ' <CR> use  e edit  q quit ' : ' w save  <Tab> page  q quit '
+    return s:st.filtering ? ' <CR> done ' : s:st.page !=# 'themes' ? ' w save  <Tab> page  q quit '
+          \ : s:st.orig_ft ==# '' ? ' <CR> use  e edit  q quit '
+          \ : ' <CR> ' . s:st.orig_ft . '  A all  R default  q quit '
   endif
   if s:st.filtering
     return ' <CR> done  <Esc> clear '
   elseif s:st.page ==# 'themes'
-    return ' <CR> use  e edit a copy  / filter  q cancel '
+    return s:st.orig_ft ==# '' ? ' <CR> use  e edit a copy  / filter  q cancel '
+          \ : ' <CR> ' . s:st.orig_ft . '  A all files  R default  e edit  / filter  q cancel '
   elseif s:st.page ==# 'colors'
     return ' +/- light  </> hue  s/S vivid  <CR> type  w save  <Tab> groups '
   endif
@@ -589,7 +653,9 @@ function! s:render() abort
   endfor
   setlocal modifiable
   call setline(1, lines)
-  silent! execute (len(lines) + 1) . ',$delete _'
+  if line('$') > len(lines)
+    silent execute (len(lines) + 1) . ',$delete _'
+  endif
   setlocal nomodifiable
 
   call clearmatches()
@@ -890,6 +956,11 @@ function! s:loop() abort
       elseif key ==# "\<CR>"
         let st.chosen = item.name
         return 'use'
+      elseif key ==# 'A'
+        let st.chosen = item.name
+        return 'all'
+      elseif key ==# 'R' && st.orig_ft !=# ''
+        return 'reset'
       elseif key ==# 'e' || key ==# 'n' || key ==# "\<Tab>"
         call s:edit(item.name)
       elseif key ==# 'D'
@@ -963,7 +1034,9 @@ endfunction
 " ------------------------------------------------------------------- open
 
 " Open the menu. With {name}, edit a copy of that theme directly.
-function! coolor#theme#open(name, edit) abort
+function! coolor#theme#open(name, edit, ...) abort
+  " The file type the choice is for: none with :Coolor! (every file).
+  let ft = (a:0 && a:1) || &buftype !=# '' ? '' : &filetype
   if getcmdwintype() !=# ''
     echohl ErrorMsg | echo 'Coolor: not available in the command-line window' | echohl None
     return
@@ -974,18 +1047,18 @@ function! coolor#theme#open(name, edit) abort
     return
   endif
   if a:name !=# '' && !a:edit
-    call coolor#theme#use(a:name, 1)
+    call coolor#theme#use(a:name, 1, ft)
     return
   endif
   let s:st = {'page': 'themes', 'filter': '', 'filtering': 0, 'message': '',
         \ 'sel': 0, 'offset': 0, 'items': [], 'modified': 0, 'chosen': '',
-        \ 'orig_win': win_getid(), 'winrest': winrestcmd(),
+        \ 'orig_win': win_getid(), 'winrest': winrestcmd(), 'orig_ft': ft,
         \ 'orig_colors': (exists('g:colors_name') ? g:colors_name : ''), 'orig_bg': &background}
   let first = line('w0')
   let ts = repeat(' ', &tabstop)
   let s:st.bg = map(getline(first, first + &lines), 'substitute(v:val, "\t", ts, "g")')
   call s:refresh_items()
-  let current = index(coolor#theme#names(), get(g:, 'coolor_theme', ''))
+  let current = index(coolor#theme#names(), coolor#theme#for_buffer())
   let s:st.sel = current < 0 ? 0 : current
 
   let result = ''
@@ -1001,14 +1074,19 @@ function! coolor#theme#open(name, edit) abort
   endtry
 
   let st = s:st
-  if result ==# 'use'
-    let err = coolor#theme#use(st.chosen, 1)
+  if result ==# 'use' || result ==# 'all'
+    let err = coolor#theme#use(st.chosen, 1, result ==# 'all' ? '' : st.orig_ft)
+    if err !=# ''
+      echohl ErrorMsg | echomsg 'Coolor: ' . err | echohl None
+    endif
+  elseif result ==# 'reset'
+    let err = coolor#theme#reset(st.orig_ft, 1)
     if err !=# ''
       echohl ErrorMsg | echomsg 'Coolor: ' . err | echohl None
     endif
   elseif st.chosen !=# ''
-    " A theme was saved in the editor: keep it.
-    call coolor#theme#use(st.chosen, 0)
+    " A theme was saved in the editor: keep it, like <CR>.
+    call coolor#theme#use(st.chosen, 0, st.orig_ft)
   elseif st.orig_colors ==# 'coolor'
     colorscheme coolor
   elseif st.orig_colors !=# ''

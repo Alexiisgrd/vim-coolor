@@ -739,17 +739,45 @@ function! Test_theme_interactive() abort
   call assert_equal(0, bufexists('[Coolor]'))
   call assert_equal([2, 1], [&laststatus, &showtabline])
 
-  " <CR> chooses the theme and saves it in the vimrc.
+  " <CR> chooses the theme of this file type only, and saves it in the vimrc.
   call feedkeys("/glac\<CR>\<CR>", 't')
   Coolor
+  call assert_equal('ember', g:coolor_theme)
+  call assert_equal({'c': 'glacier'}, g:coolor_themes)
+  call assert_equal('glacier', coolor#theme#for_buffer())
+  call assert_equal(coolor#theme#theme('glacier').palette.bg,
+        \ synIDattr(synIDtrans(hlID('Normal')), 'bg#', 'gui'))
+  call assert_true(index(readfile(g:coolor_vimrc), 'let g:coolor_themes = {''c'': ''glacier''}') >= 0)
+  " Another file type shows the default theme, and back.
+  new
+  setfiletype json
+  call assert_equal(coolor#theme#theme('ember').palette.bg,
+        \ synIDattr(synIDtrans(hlID('Normal')), 'bg#', 'gui'))
+  " The links of the formats survive the change of theme.
+  call assert_equal('coolorString', s:common('coolorJsonString'))
+  call assert_equal('String', s:common('coolorString'))
+  wincmd p
+  call assert_equal(coolor#theme#theme('glacier').palette.bg,
+        \ synIDattr(synIDtrans(hlID('Normal')), 'bg#', 'gui'))
+  " R: back to the default colors; A: the default theme of every file.
+  call feedkeys("R", 't')
+  Coolor
+  call assert_equal({}, g:coolor_themes)
+  call assert_equal(coolor#theme#theme('ember').palette.bg,
+        \ synIDattr(synIDtrans(hlID('Normal')), 'bg#', 'gui'))
+  call feedkeys("/glac\<CR>A", 't')
+  Coolor
   call assert_equal('glacier', g:coolor_theme)
+  call assert_equal({}, g:coolor_themes)
   call assert_true(index(readfile(g:coolor_vimrc), 'let g:coolor_theme = ''glacier''') >= 0)
+  wincmd p
+  close
 
   " Edit a copy: lighter keyword, a hand-typed color, then save it.
   call feedkeys("e/keyw\<CR>++\<Esc>/fg\<CR>\<CR>\<C-u>#abcdef\<CR>", 't')
   call feedkeys("w\<C-u>cold\<CR>qq", 't')
   Coolor
-  call assert_equal('cold', g:coolor_theme)
+  call assert_equal('cold', g:coolor_themes.c)
   let t = coolor#theme#theme('cold')
   call assert_equal('glacier', t.base)
   call assert_equal('#abcdef', t.palette.fg)

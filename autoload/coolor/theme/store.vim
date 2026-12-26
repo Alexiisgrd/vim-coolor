@@ -107,13 +107,19 @@ function! coolor#theme#store#block() abort
   if exists('g:coolor_theme')
     call add(block, 'let g:coolor_theme = ' . string(g:coolor_theme))
   endif
+  let themes = get(g:, 'coolor_themes', {})
+  if type(themes) == type({}) && !empty(themes)
+    " One theme per file type, in a stable order.
+    let items = map(sort(keys(themes)), 'string(v:val) . '': '' . string(themes[v:val])')
+    call add(block, 'let g:coolor_themes = {' . join(items, ', ') . '}')
+  endif
   if !get(g:, 'coolor_italic', 1)
     call add(block, 'let g:coolor_italic = 0')
   endif
   if get(g:, 'coolor_transparent', 0)
     call add(block, 'let g:coolor_transparent = 1')
   endif
-  if exists('g:coolor_theme')
+  if exists('g:coolor_theme') || (type(themes) == type({}) && !empty(themes))
     call add(block, 'silent! colorscheme coolor')
   endif
   return block

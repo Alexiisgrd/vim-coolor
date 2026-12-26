@@ -223,15 +223,23 @@ Open a file: it is colored, and brackets and tags close as you type.
 | Command | Action |
 | --- | --- |
 | `:Coolor` | open the menu of the themes, with a live preview |
-| `:Coolor glacier` | use a theme directly (`<Tab>` completes the names) |
+| `:Coolor glacier` | use a theme for the file type of the current file (`<Tab>` completes the names) |
+| `:Coolor! glacier` | make it the default theme, for every file |
 | `:CoolorEdit` | edit a copy of the theme in use |
 | `:CoolorToggle` | turn the closing of brackets and tags off or on in the buffer |
 
-The theme you choose is saved in a small block of your vimrc:
+By default, every file uses the default theme with the style of its kind of
+file. A theme chosen in a file is for its file type only: choose Catppuccin
+in a JSON file, and the JSON files use Catppuccin with its own colors while
+the others keep the default theme. Colors apply to the whole screen, so the
+theme changes as you enter a window of another file type.
+
+The themes you choose are saved in a small block of your vimrc:
 
 ```vim
 " >>> coolor >>> theme chosen with :Coolor (vim-coolor)
 let g:coolor_theme = 'glacier'
+let g:coolor_themes = {'json': 'catppuccin-mocha'}
 silent! colorscheme coolor
 " <<< coolor <<<
 ```
@@ -240,7 +248,9 @@ silent! colorscheme coolor
 | --- | --- |
 | `j` `k` | move, and preview the theme |
 | `/` | filter: a name, `dark`, `light`, `classic`, `mine` |
-| `<CR>` | use the theme and save it in the vimrc |
+| `<CR>` | use the theme for this file type and save it in the vimrc |
+| `A` | use the theme for every file (the default theme) |
+| `R` | this file type goes back to the default colors |
 | `e` | edit a copy of the theme |
 | `i` `t` | italic comments, transparent background |
 | `q` | close and put the previous colors back |

@@ -351,23 +351,45 @@ endfunction
 
 " Give the main element of the current buffer the color of its kind.
 function! coolor#accent#apply() abort
-  if !s:enabled() || &syntax ==# ''
+  call s:apply(bufnr('%'), {})
+endfunction
+
+" Apply the style of the kind of file of buffer {buf} with {theme} (a theme
+" of vim-coolor; {} for g:coolor_theme). Another buffer than the current
+" one needs the groups found when it was entered (b:coolor_accent_targets).
+function! s:apply(buf, theme) abort
+  let syn = getbufvar(a:buf, '&syntax')
+  if !s:enabled() || syn ==# ''
     if !empty(s:orig)
       call s:restore()
     endif
     return
   endif
-  let key = &syntax . ' ' . expand('%:t') . ' ' . g:coolor_theme
+  let theme = empty(a:theme) ? coolor#theme#theme(coolor#theme#for_buffer(a:buf)) : a:theme
+  let name = fnamemodify(bufname(a:buf), ':t')
+  let ft = getbufvar(a:buf, '&filetype')
+  let key = syn . ' ' . name . ' ' . ft . ' ' . coolor#theme#has_own(a:buf) . ' '
+        \ . string(get(theme, 'palette', {}))
   if key ==# s:done
     return
   endif
+  if a:buf == bufnr('%')
+    let targets = s:find_targets()
+  else
+    let cached = getbufvar(a:buf, 'coolor_accent_targets', ['', []])
+    if type(cached) != type([]) || cached[0] !=# syn . ' ' . name
+      return
+    endif
+    let targets = cached[1]
+  endif
   let s:done = key
-  let theme = coolor#theme#theme(g:coolor_theme)
   " Help, quickfix, terminal...: no kind of file.
-  let source = &buftype !=# '' ? '' : coolor#accent#source()
+  " A file type with a theme of its own: the colors of that theme.
+  let source = getbufvar(a:buf, '&buftype') !=# '' || coolor#theme#has_own(a:buf) ? ''
+        \ : coolor#accent#source(name, ft)
   let hex = source ==# '' || empty(theme) ? ''
-        \ : coolor#accent#adapt(source, theme.palette, theme.background, &filetype)
-  for group in s:find_targets()
+        \ : coolor#accent#adapt(source, theme.palette, theme.background, ft)
+  for group in targets
     let chain = s:chain(group)
     if empty(chain)
       continue
@@ -396,6 +418,16 @@ function! coolor#accent#refresh(...) abort
   " The scheme cleared the colors of the groups: link them again.
   call s:restore()
   call coolor#accent#apply()
+endfunction
+
+" The theme picker shows {theme} without ':colorscheme' (no ColorScheme
+" event): give buffer {buf}, the one being edited, its style with it.
+function! coolor#accent#preview(theme, buf, ...) abort
+  call s:restore()
+  " {pure}: the theme is being chosen for the file type, with its own colors.
+  if !(a:0 && a:1)
+    call s:apply(a:buf, a:theme)
+  endif
 endfunction
 
 let &cpo = s:save_cpo
