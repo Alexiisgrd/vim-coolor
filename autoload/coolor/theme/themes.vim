@@ -229,8 +229,207 @@ let s:themes['chalk'] = {'background': 'light', 'palette': {
       \ 'ok': '#226929',
       \ }}
 
+
+" The well-known themes, first in the list: their own colors, put on the
+" roles of vim-coolor. They keep the choices of their authors, so they are
+" not held to the readability checks of the themes above. The palettes
+" come from the projects named in "origin" (all under the MIT license).
+let s:classics = {}
+let s:classic_order = []
+let s:classics['tokyonight-night'] = {'background': 'dark',
+      \ 'origin': 'Tokyo Night, night (folke/tokyonight.nvim)',
+      \ 'palette': {
+      \ 'bg': '#1a1b26', 'bg_alt': '#292e42', 'bg_sel': '#283457', 'line': '#3b4261',
+      \ 'fg': '#c0caf5', 'comment': '#565f89', 'keyword': '#bb9af7', 'func': '#7aa2f7',
+      \ 'string': '#9ece6a', 'number': '#ff9e64', 'type': '#2ac3de', 'special': '#e0af68',
+      \ 'preproc': '#7dcfff', 'accent': '#ff9e64', 'error': '#db4b4b', 'warning': '#e0af68',
+      \ 'ok': '#73daca'
+      \ }}
+call add(s:classic_order, 'tokyonight-night')
+let s:classics['tokyonight-storm'] = {'background': 'dark',
+      \ 'origin': 'Tokyo Night, storm (folke/tokyonight.nvim)',
+      \ 'palette': {
+      \ 'bg': '#24283b', 'bg_alt': '#292e42', 'bg_sel': '#2e3c64', 'line': '#3b4261',
+      \ 'fg': '#c0caf5', 'comment': '#565f89', 'keyword': '#bb9af7', 'func': '#7aa2f7',
+      \ 'string': '#9ece6a', 'number': '#ff9e64', 'type': '#2ac3de', 'special': '#e0af68',
+      \ 'preproc': '#7dcfff', 'accent': '#ff9e64', 'error': '#db4b4b', 'warning': '#e0af68',
+      \ 'ok': '#73daca'
+      \ }}
+call add(s:classic_order, 'tokyonight-storm')
+let s:classics['tokyonight-day'] = {'background': 'light',
+      \ 'origin': 'Tokyo Night, day (folke/tokyonight.nvim)',
+      \ 'palette': {
+      \ 'bg': '#e1e2e7', 'bg_alt': '#c4c8da', 'bg_sel': '#b7c1e3', 'line': '#a8aecb',
+      \ 'fg': '#3760bf', 'comment': '#848cb5', 'keyword': '#9854f1', 'func': '#2e7de9',
+      \ 'string': '#587539', 'number': '#b15c00', 'type': '#188092', 'special': '#8c6c3e',
+      \ 'preproc': '#007197', 'accent': '#b15c00', 'error': '#c64343', 'warning': '#8c6c3e',
+      \ 'ok': '#118c74'
+      \ }}
+call add(s:classic_order, 'tokyonight-day')
+let s:classics['catppuccin-mocha'] = {'background': 'dark',
+      \ 'origin': 'Catppuccin, mocha (catppuccin)',
+      \ 'palette': {
+      \ 'bg': '#1e1e2e', 'bg_alt': '#313244', 'bg_sel': '#45475a', 'line': '#585b70',
+      \ 'fg': '#cdd6f4', 'comment': '#9399b2', 'keyword': '#cba6f7', 'func': '#89b4fa',
+      \ 'string': '#a6e3a1', 'number': '#fab387', 'type': '#f9e2af', 'special': '#94e2d5',
+      \ 'preproc': '#f5c2e7', 'accent': '#b4befe', 'error': '#f38ba8', 'warning': '#f9e2af',
+      \ 'ok': '#a6e3a1'
+      \ }}
+call add(s:classic_order, 'catppuccin-mocha')
+let s:classics['catppuccin-latte'] = {'background': 'light',
+      \ 'origin': 'Catppuccin, latte (catppuccin)',
+      \ 'palette': {
+      \ 'bg': '#eff1f5', 'bg_alt': '#ccd0da', 'bg_sel': '#bcc0cc', 'line': '#acb0be',
+      \ 'fg': '#4c4f69', 'comment': '#7c7f93', 'keyword': '#8839ef', 'func': '#1e66f5',
+      \ 'string': '#40a02b', 'number': '#fe640b', 'type': '#df8e1d', 'special': '#179299',
+      \ 'preproc': '#ea76cb', 'accent': '#7287fd', 'error': '#d20f39', 'warning': '#df8e1d',
+      \ 'ok': '#40a02b'
+      \ }}
+call add(s:classic_order, 'catppuccin-latte')
+let s:classics['gruvbox-dark'] = {'background': 'dark',
+      \ 'origin': 'Gruvbox, dark (morhetz/gruvbox)',
+      \ 'palette': {
+      \ 'bg': '#282828', 'bg_alt': '#3c3836', 'bg_sel': '#504945', 'line': '#7c6f64',
+      \ 'fg': '#ebdbb2', 'comment': '#928374', 'keyword': '#fb4934', 'func': '#b8bb26',
+      \ 'string': '#b8bb26', 'number': '#d3869b', 'type': '#fabd2f', 'special': '#fe8019',
+      \ 'preproc': '#8ec07c', 'accent': '#fabd2f', 'error': '#fb4934', 'warning': '#fabd2f',
+      \ 'ok': '#b8bb26'
+      \ }}
+call add(s:classic_order, 'gruvbox-dark')
+let s:classics['gruvbox-light'] = {'background': 'light',
+      \ 'origin': 'Gruvbox, light (morhetz/gruvbox)',
+      \ 'palette': {
+      \ 'bg': '#fbf1c7', 'bg_alt': '#ebdbb2', 'bg_sel': '#d5c4a1', 'line': '#a89984',
+      \ 'fg': '#3c3836', 'comment': '#928374', 'keyword': '#9d0006', 'func': '#79740e',
+      \ 'string': '#79740e', 'number': '#8f3f71', 'type': '#b57614', 'special': '#af3a03',
+      \ 'preproc': '#427b58', 'accent': '#b57614', 'error': '#9d0006', 'warning': '#b57614',
+      \ 'ok': '#79740e'
+      \ }}
+call add(s:classic_order, 'gruvbox-light')
+let s:classics['dracula'] = {'background': 'dark',
+      \ 'origin': 'Dracula (dracula/vim)',
+      \ 'palette': {
+      \ 'bg': '#282a36', 'bg_alt': '#343746', 'bg_sel': '#44475a', 'line': '#6272a4',
+      \ 'fg': '#f8f8f2', 'comment': '#6272a4', 'keyword': '#ff79c6', 'func': '#50fa7b',
+      \ 'string': '#f1fa8c', 'number': '#bd93f9', 'type': '#8be9fd', 'special': '#ffb86c',
+      \ 'preproc': '#ff79c6', 'accent': '#bd93f9', 'error': '#ff5555', 'warning': '#ffb86c',
+      \ 'ok': '#50fa7b'
+      \ }}
+call add(s:classic_order, 'dracula')
+let s:classics['nord'] = {'background': 'dark',
+      \ 'origin': 'Nord (arcticicestudio/nord-vim)',
+      \ 'palette': {
+      \ 'bg': '#2e3440', 'bg_alt': '#3b4252', 'bg_sel': '#434c5e', 'line': '#4c566a',
+      \ 'fg': '#d8dee9', 'comment': '#616e88', 'keyword': '#81a1c1', 'func': '#88c0d0',
+      \ 'string': '#a3be8c', 'number': '#b48ead', 'type': '#8fbcbb', 'special': '#ebcb8b',
+      \ 'preproc': '#5e81ac', 'accent': '#88c0d0', 'error': '#bf616a', 'warning': '#ebcb8b',
+      \ 'ok': '#a3be8c'
+      \ }}
+call add(s:classic_order, 'nord')
+let s:classics['onedark'] = {'background': 'dark',
+      \ 'origin': 'One Dark (Atom, joshdick/onedark.vim)',
+      \ 'palette': {
+      \ 'bg': '#282c34', 'bg_alt': '#2c323c', 'bg_sel': '#3e4452', 'line': '#4b5263',
+      \ 'fg': '#abb2bf', 'comment': '#5c6370', 'keyword': '#c678dd', 'func': '#61afef',
+      \ 'string': '#98c379', 'number': '#d19a66', 'type': '#e5c07b', 'special': '#56b6c2',
+      \ 'preproc': '#e06c75', 'accent': '#61afef', 'error': '#e06c75', 'warning': '#e5c07b',
+      \ 'ok': '#98c379'
+      \ }}
+call add(s:classic_order, 'onedark')
+let s:classics['monokai'] = {'background': 'dark',
+      \ 'origin': 'Monokai (Wimer Hazenberg)',
+      \ 'palette': {
+      \ 'bg': '#272822', 'bg_alt': '#3e3d32', 'bg_sel': '#49483e', 'line': '#90908a',
+      \ 'fg': '#f8f8f2', 'comment': '#75715e', 'keyword': '#f92672', 'func': '#a6e22e',
+      \ 'string': '#e6db74', 'number': '#ae81ff', 'type': '#66d9ef', 'special': '#fd971f',
+      \ 'preproc': '#f92672', 'accent': '#e6db74', 'error': '#f92672', 'warning': '#fd971f',
+      \ 'ok': '#a6e22e'
+      \ }}
+call add(s:classic_order, 'monokai')
+let s:classics['solarized-dark'] = {'background': 'dark',
+      \ 'origin': 'Solarized, dark (Ethan Schoonover)',
+      \ 'palette': {
+      \ 'bg': '#002b36', 'bg_alt': '#073642', 'bg_sel': '#073642', 'line': '#586e75',
+      \ 'fg': '#839496', 'comment': '#586e75', 'keyword': '#859900', 'func': '#268bd2',
+      \ 'string': '#2aa198', 'number': '#2aa198', 'type': '#b58900', 'special': '#dc322f',
+      \ 'preproc': '#cb4b16', 'accent': '#b58900', 'error': '#dc322f', 'warning': '#cb4b16',
+      \ 'ok': '#859900'
+      \ }}
+call add(s:classic_order, 'solarized-dark')
+let s:classics['solarized-light'] = {'background': 'light',
+      \ 'origin': 'Solarized, light (Ethan Schoonover)',
+      \ 'palette': {
+      \ 'bg': '#fdf6e3', 'bg_alt': '#eee8d5', 'bg_sel': '#eee8d5', 'line': '#93a1a1',
+      \ 'fg': '#657b83', 'comment': '#93a1a1', 'keyword': '#859900', 'func': '#268bd2',
+      \ 'string': '#2aa198', 'number': '#2aa198', 'type': '#b58900', 'special': '#dc322f',
+      \ 'preproc': '#cb4b16', 'accent': '#b58900', 'error': '#dc322f', 'warning': '#cb4b16',
+      \ 'ok': '#859900'
+      \ }}
+call add(s:classic_order, 'solarized-light')
+let s:classics['rose-pine'] = {'background': 'dark',
+      \ 'origin': 'Rose Pine (rose-pine)',
+      \ 'palette': {
+      \ 'bg': '#191724', 'bg_alt': '#21202e', 'bg_sel': '#403d52', 'line': '#6e6a86',
+      \ 'fg': '#e0def4', 'comment': '#6e6a86', 'keyword': '#31748f', 'func': '#ebbcba',
+      \ 'string': '#f6c177', 'number': '#f6c177', 'type': '#9ccfd8', 'special': '#eb6f92',
+      \ 'preproc': '#c4a7e7', 'accent': '#c4a7e7', 'error': '#eb6f92', 'warning': '#f6c177',
+      \ 'ok': '#9ccfd8'
+      \ }}
+call add(s:classic_order, 'rose-pine')
+let s:classics['rose-pine-dawn'] = {'background': 'light',
+      \ 'origin': 'Rose Pine, dawn (rose-pine)',
+      \ 'palette': {
+      \ 'bg': '#faf4ed', 'bg_alt': '#f4ede8', 'bg_sel': '#dfdad9', 'line': '#9893a5',
+      \ 'fg': '#575279', 'comment': '#9893a5', 'keyword': '#286983', 'func': '#d7827e',
+      \ 'string': '#ea9d34', 'number': '#ea9d34', 'type': '#56949f', 'special': '#b4637a',
+      \ 'preproc': '#907aa9', 'accent': '#907aa9', 'error': '#b4637a', 'warning': '#ea9d34',
+      \ 'ok': '#56949f'
+      \ }}
+call add(s:classic_order, 'rose-pine-dawn')
+let s:classics['kanagawa'] = {'background': 'dark',
+      \ 'origin': 'Kanagawa, wave (rebelot/kanagawa.nvim)',
+      \ 'palette': {
+      \ 'bg': '#1f1f28', 'bg_alt': '#2a2a37', 'bg_sel': '#223249', 'line': '#54546d',
+      \ 'fg': '#dcd7ba', 'comment': '#727169', 'keyword': '#957fb8', 'func': '#7e9cd8',
+      \ 'string': '#98bb6c', 'number': '#d27e99', 'type': '#7aa89f', 'special': '#7fb4ca',
+      \ 'preproc': '#e46876', 'accent': '#ff9e3b', 'error': '#e82424', 'warning': '#ff9e3b',
+      \ 'ok': '#98bb6c'
+      \ }}
+call add(s:classic_order, 'kanagawa')
+let s:classics['everforest-dark'] = {'background': 'dark',
+      \ 'origin': 'Everforest, dark (sainnhe/everforest)',
+      \ 'palette': {
+      \ 'bg': '#2d353b', 'bg_alt': '#343f44', 'bg_sel': '#543a48', 'line': '#7a8478',
+      \ 'fg': '#d3c6aa', 'comment': '#859289', 'keyword': '#e67e80', 'func': '#a7c080',
+      \ 'string': '#83c092', 'number': '#d699b6', 'type': '#dbbc7f', 'special': '#e69875',
+      \ 'preproc': '#d699b6', 'accent': '#a7c080', 'error': '#e67e80', 'warning': '#dbbc7f',
+      \ 'ok': '#a7c080'
+      \ }}
+call add(s:classic_order, 'everforest-dark')
+let s:classics['everforest-light'] = {'background': 'light',
+      \ 'origin': 'Everforest, light (sainnhe/everforest)',
+      \ 'palette': {
+      \ 'bg': '#fdf6e3', 'bg_alt': '#f4f0d9', 'bg_sel': '#eaedc8', 'line': '#a6b0a0',
+      \ 'fg': '#5c6a72', 'comment': '#939f91', 'keyword': '#f85552', 'func': '#8da101',
+      \ 'string': '#35a77c', 'number': '#df69ba', 'type': '#dfa000', 'special': '#f57d26',
+      \ 'preproc': '#df69ba', 'accent': '#8da101', 'error': '#f85552', 'warning': '#dfa000',
+      \ 'ok': '#8da101'
+      \ }}
+call add(s:classic_order, 'everforest-light')
+
+" All the themes that come with vim-coolor: the originals and the classics.
 function! coolor#theme#themes#builtin() abort
+  return extend(copy(s:themes), s:classics)
+endfunction
+
+" The originals of vim-coolor only.
+function! coolor#theme#themes#originals() abort
   return s:themes
+endfunction
+
+" The well-known themes, in the order of the list.
+function! coolor#theme#themes#classics() abort
+  return copy(s:classic_order)
 endfunction
 
 function! coolor#theme#themes#roles() abort

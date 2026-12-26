@@ -531,10 +531,10 @@ endfunction
 " Every built-in theme must be easy to read.
 function! Test_theme_readability() abort
   let roles = coolor#theme#themes#roles()
-  let names = sort(keys(coolor#theme#themes#builtin()))
+  let names = sort(keys(coolor#theme#themes#originals()))
   call assert_equal(30, len(names))
   for name in names
-    let t = coolor#theme#themes#builtin()[name]
+    let t = coolor#theme#themes#originals()[name]
     let p = t.palette
     call assert_equal(sort(copy(roles)), sort(keys(p)), name)
     call assert_true(index(['dark', 'light'], t.background) >= 0, name)
@@ -554,6 +554,33 @@ function! Test_theme_readability() abort
       endfor
     endfor
   endfor
+endfunction
+
+" The well-known themes keep their own colors, come first in the list, and
+" say where their colors come from.
+function! Test_theme_classics() abort
+  let classics = coolor#theme#themes#classics()
+  call assert_equal(18, len(classics))
+  call assert_equal('tokyonight-night', classics[0])
+  call assert_equal(classics, coolor#theme#names()[: len(classics) - 1])
+  call assert_equal('abyss', coolor#theme#names()[len(classics)])
+  let roles = sort(copy(coolor#theme#themes#roles()))
+  for name in classics
+    let t = coolor#theme#theme(name)
+    call assert_false(empty(t), name)
+    call assert_equal(roles, sort(keys(t.palette)), name)
+    call assert_true(t.origin !=# '', name)
+    call assert_true(index(['dark', 'light'], t.background) >= 0, name)
+    for hex in values(t.palette)
+      call assert_true(coolor#theme#color#valid(hex), name . ': ' . hex)
+    endfor
+    " Solarized light, the lowest, is 4.1:1 by design.
+    call assert_true(coolor#theme#color#contrast(t.palette.fg, t.palette.bg) >= 4.0, name . ': fg on bg')
+  endfor
+  " A classic can be used and copied like any theme.
+  execute 'Coolor gruvbox-dark'
+  call assert_equal('gruvbox-dark', g:colors_name ==# 'coolor' ? g:coolor_theme : '')
+  call assert_match('guibg=#282828', execute('highlight Normal'))
 endfunction
 
 function! Test_theme_engine() abort
@@ -751,7 +778,7 @@ endfunction
 let s:tests = ['Test_json', 'Test_yaml', 'Test_toml_ini_env', 'Test_xml_html', 'Test_markup',
       \ 'Test_code', 'Test_templates', 'Test_special', 'Test_fallback', 'Test_detect',
       \ 'Test_detect_languages', 'Test_commentstring', 'Test_pairs', 'Test_tags', 'Test_options', 'Test_ascii_links']
-      \ + ['Test_theme_color', 'Test_theme_readability', 'Test_theme_engine', 'Test_theme_colorscheme', 'Test_theme_user_theme', 'Test_theme_vimrc', 'Test_theme_commands', 'Test_theme_interactive', 'Test_theme_from_swatch']
+      \ + ['Test_theme_color', 'Test_theme_readability', 'Test_theme_classics', 'Test_theme_engine', 'Test_theme_colorscheme', 'Test_theme_user_theme', 'Test_theme_vimrc', 'Test_theme_commands', 'Test_theme_interactive', 'Test_theme_from_swatch']
 if $COOLOR_TESTS !=# ''
   let s:tests = split($COOLOR_TESTS)
 endif

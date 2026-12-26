@@ -37,9 +37,11 @@ CONTENTS                                                     *coolor-contents*
 vim-coolor gives Vim its colors, and makes the files you edit easy to read
 and to write:
 
-- 30 original color themes, 20 dark and 10 light, chosen from a menu that
-  shows each one at once on your code; any of them can be copied and
-  changed, color by color and group by group, into a theme of your own
+- the best-known color themes (Tokyo Night, Catppuccin, Gruvbox, Dracula,
+  Nord, One Dark, Monokai, Solarized, Rose Pine, Kanagawa and Everforest),
+  first in the list, and 30 original themes, 20 dark and 10 light, chosen from
+  a menu that shows each one at once on your code; any of them can be copied
+  and changed, color by color and group by group, into a theme of your own
   (|coolor-themes|);
 - one coloring for the files of data: a key, a string, a number, a boolean
   or a comment has the same color in JSON, YAML, TOML, INI, .properties and
@@ -64,13 +66,20 @@ defines. The themes of vim-coolor are one of them.
 
 Nothing to set: open a file, or run :Coolor to choose a theme.
 
-The themes are made to be easy to read:
+The original themes are made to be easy to read:
 - text has a contrast of 7:1 or more with the background, syntax colors
   4.5:1 or more (the WCAG levels for text);
 - the seven syntax colors have the same lightness and vividness and differ
   by their hue, spread around the color wheel, so that none of them shouts
   and each one is easy to tell from the others.
-The test suite checks every built-in theme for these rules.
+The test suite checks every original theme for these rules.
+
+The well-known themes keep the colors chosen by their authors, put on the
+roles of vim-coolor (|coolor-roles|): Tokyo Night (night, storm, day),
+Catppuccin (mocha, latte), Gruvbox (dark, light), Dracula, Nord, One Dark,
+Monokai, Solarized (dark, light), Rose Pine (and dawn), Kanagawa and
+Everforest (dark, light). Their palettes come from their projects, under
+the MIT license. Like any theme, they can be copied and changed.
 
 ==============================================================================
 2. CHOOSING A THEME                                            *coolor-themes*
@@ -94,7 +103,8 @@ Keys of the menu of the themes:
     g G                 first, last theme
     CTRL-D CTRL-U       one page down, up
     /                   filter the themes: type a part of the name, or
-                        "dark", "light", "mine"; <CR> to keep the filter,
+                        "dark", "light", "classic", "mine"; <CR> to keep
+                        the filter,
                         <Esc> to clear it
     <CR>                use the theme, save it in the vimrc and close
     e                   edit a copy of the theme (|coolor-edit|)

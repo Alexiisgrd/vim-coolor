@@ -1,12 +1,17 @@
 # vim-coolor
 
-**30 original color themes** with a live preview and an editor to make your
-own, **one coloring** for data, markup and code files, and **brackets,
+**The best-known color themes** (Tokyo Night, Catppuccin, Gruvbox, Dracula,
+Nord...) and **30 original ones**, with a live preview and an editor to make
+your own, **one coloring** for data, markup and code files, and **brackets,
 quotes and tags closed as you type**. For every Vim from 8.0 on.
 
 ![choosing a theme](assets/themes.gif)
 
-- **30 themes, made to read code**: 20 dark and 10 light. Text has a
+- **The themes everybody knows, first in the list**: Tokyo Night,
+  Catppuccin, Gruvbox, Dracula, Nord, One Dark, Monokai, Solarized, Rose
+  Pine, Kanagawa and Everforest, 18 themes with their dark and light
+  variants, in their own colors.
+- **30 original themes, made to read code**: 20 dark and 10 light. Text has a
   contrast of 7:1 or more, syntax colors 4.5:1 or more, and the seven syntax
   colors share the same lightness and differ by their hue: none of them
   shouts. Run `:Coolor`, move through the list, and your code takes the
@@ -42,7 +47,11 @@ quotes and tags closed as you type**. For every Vim from 8.0 on.
 
 ## The themes
 
-Dark:
+The well-known themes, first in `:Coolor`:
+
+![well-known themes](assets/gallery-classics.png)
+
+The originals of vim-coolor, dark:
 
 ![dark themes](assets/gallery-dark.png)
 
@@ -214,7 +223,7 @@ silent! colorscheme coolor
 | Key, in the menu | Action |
 | --- | --- |
 | `j` `k` | move, and preview the theme |
-| `/` | filter: a name, `dark`, `light`, `mine` |
+| `/` | filter: a name, `dark`, `light`, `classic`, `mine` |
 | `<CR>` | use the theme and save it in the vimrc |
 | `e` | edit a copy of the theme |
 | `i` `t` | italic comments, transparent background |
@@ -285,3 +294,17 @@ typed in insert mode.
 ## License
 
 MIT, see [LICENSE](LICENSE).
+
+The well-known themes use the colors of their projects, all under the MIT
+license: [Tokyo Night](https://github.com/folke/tokyonight.nvim),
+[Catppuccin](https://github.com/catppuccin/catppuccin),
+[Gruvbox](https://github.com/morhetz/gruvbox),
+[Dracula](https://github.com/dracula/vim),
+[Nord](https://github.com/nordtheme/vim),
+[One Dark](https://github.com/joshdick/onedark.vim),
+[Monokai](https://monokai.nl) (Wimer Hazenberg),
+[Solarized](https://github.com/altercation/solarized) (Ethan Schoonover),
+[Rose Pine](https://github.com/rose-pine/neovim),
+[Kanagawa](https://github.com/rebelot/kanagawa.nvim) and
+[Everforest](https://github.com/sainnhe/everforest). Thanks to their
+authors.

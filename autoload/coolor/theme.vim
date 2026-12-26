@@ -56,15 +56,18 @@ function! coolor#theme#theme(name) abort
   elseif has_key(builtin, a:name)
     let t = builtin[a:name]
     return {'name': a:name, 'base': '', 'custom': 0, 'background': t.background,
-          \ 'palette': copy(t.palette), 'groups': {}}
+          \ 'palette': copy(t.palette), 'groups': {}, 'origin': get(t, 'origin', '')}
   endif
   return {}
 endfunction
 
-" The names of all the themes: the built-in ones, then yours.
+" The names of all the themes: the well-known ones first (Tokyo Night,
+" Catppuccin, Gruvbox...), then the originals of vim-coolor, then yours.
 function! coolor#theme#names() abort
   call s:load_user(0)
-  return sort(keys(coolor#theme#themes#builtin())) + sort(filter(keys(s:user), '!s:is_builtin(v:val)'))
+  return coolor#theme#themes#classics()
+        \ + sort(keys(coolor#theme#themes#originals()))
+        \ + sort(filter(keys(s:user), '!s:is_builtin(v:val)'))
 endfunction
 
 " Called by colors/coolor.vim: apply g:coolor_theme.
@@ -340,6 +343,7 @@ function! s:item_words(item) abort
   if has_key(a:item, 'name')
     let t = coolor#theme#theme(a:item.name)
     return a:item.name . ' ' . t.background . (t.custom ? ' mine' : '')
+          \ . (get(t, 'origin', '') !=# '' ? ' classic ' . t.origin : '')
   endif
   return has_key(a:item, 'role') ? a:item.role : a:item.group
 endfunction
@@ -430,7 +434,8 @@ function! s:details(width) abort
       let worst = c < worst ? c : worst
     endfor
     let from = t.custom ? 'yours' . (t.base !=# '' ? ', based on ' . t.base : '')
-          \ . ' (' . fnamemodify(coolor#theme#store#file(t.name), ':~') . ')' : 'comes with vim-coolor'
+          \ . ' (' . fnamemodify(coolor#theme#store#file(t.name), ':~') . ')'
+          \ : get(t, 'origin', '') !=# '' ? 'the colors of ' . t.origin : 'comes with vim-coolor'
     return [s:cut(toupper(t.background[0]) . t.background[1 :] . ' theme, ' . from, a:width),
           \ printf('Contrast: text %.1f:1, syntax %.1f:1 or more', coolor#theme#color#contrast(p.fg, p.bg), worst)]
   elseif has_key(item, 'role')
