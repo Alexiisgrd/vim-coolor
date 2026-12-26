@@ -290,7 +290,7 @@ let s:classics['gruvbox-dark'] = {'background': 'dark',
       \ 'origin': 'Gruvbox, dark (morhetz/gruvbox)',
       \ 'palette': {
       \ 'bg': '#282828', 'bg_alt': '#3c3836', 'bg_sel': '#504945', 'line': '#7c6f64',
-      \ 'fg': '#ebdbb2', 'comment': '#928374', 'keyword': '#fb4934', 'func': '#b8bb26',
+      \ 'fg': '#ebdbb2', 'comment': '#928374', 'keyword': '#fb4934', 'func': '#83a598',
       \ 'string': '#b8bb26', 'number': '#d3869b', 'type': '#fabd2f', 'special': '#fe8019',
       \ 'preproc': '#8ec07c', 'accent': '#fabd2f', 'error': '#fb4934', 'warning': '#fabd2f',
       \ 'ok': '#b8bb26'
@@ -300,7 +300,7 @@ let s:classics['gruvbox-light'] = {'background': 'light',
       \ 'origin': 'Gruvbox, light (morhetz/gruvbox)',
       \ 'palette': {
       \ 'bg': '#fbf1c7', 'bg_alt': '#ebdbb2', 'bg_sel': '#d5c4a1', 'line': '#a89984',
-      \ 'fg': '#3c3836', 'comment': '#928374', 'keyword': '#9d0006', 'func': '#79740e',
+      \ 'fg': '#3c3836', 'comment': '#928374', 'keyword': '#9d0006', 'func': '#076678',
       \ 'string': '#79740e', 'number': '#8f3f71', 'type': '#b57614', 'special': '#af3a03',
       \ 'preproc': '#427b58', 'accent': '#b57614', 'error': '#9d0006', 'warning': '#b57614',
       \ 'ok': '#79740e'
@@ -351,7 +351,7 @@ let s:classics['solarized-dark'] = {'background': 'dark',
       \ 'palette': {
       \ 'bg': '#002b36', 'bg_alt': '#073642', 'bg_sel': '#073642', 'line': '#586e75',
       \ 'fg': '#839496', 'comment': '#586e75', 'keyword': '#859900', 'func': '#268bd2',
-      \ 'string': '#2aa198', 'number': '#2aa198', 'type': '#b58900', 'special': '#dc322f',
+      \ 'string': '#2aa198', 'number': '#6c71c4', 'type': '#b58900', 'special': '#dc322f',
       \ 'preproc': '#cb4b16', 'accent': '#b58900', 'error': '#dc322f', 'warning': '#cb4b16',
       \ 'ok': '#859900'
       \ }}
@@ -361,7 +361,7 @@ let s:classics['solarized-light'] = {'background': 'light',
       \ 'palette': {
       \ 'bg': '#fdf6e3', 'bg_alt': '#eee8d5', 'bg_sel': '#eee8d5', 'line': '#93a1a1',
       \ 'fg': '#657b83', 'comment': '#93a1a1', 'keyword': '#859900', 'func': '#268bd2',
-      \ 'string': '#2aa198', 'number': '#2aa198', 'type': '#b58900', 'special': '#dc322f',
+      \ 'string': '#2aa198', 'number': '#6c71c4', 'type': '#b58900', 'special': '#dc322f',
       \ 'preproc': '#cb4b16', 'accent': '#b58900', 'error': '#dc322f', 'warning': '#cb4b16',
       \ 'ok': '#859900'
       \ }}
@@ -371,8 +371,8 @@ let s:classics['rose-pine'] = {'background': 'dark',
       \ 'palette': {
       \ 'bg': '#191724', 'bg_alt': '#21202e', 'bg_sel': '#403d52', 'line': '#6e6a86',
       \ 'fg': '#e0def4', 'comment': '#6e6a86', 'keyword': '#31748f', 'func': '#ebbcba',
-      \ 'string': '#f6c177', 'number': '#f6c177', 'type': '#9ccfd8', 'special': '#eb6f92',
-      \ 'preproc': '#c4a7e7', 'accent': '#c4a7e7', 'error': '#eb6f92', 'warning': '#f6c177',
+      \ 'string': '#f6c177', 'number': '#c4a7e7', 'type': '#9ccfd8', 'special': '#eb6f92',
+      \ 'preproc': '#908caa', 'accent': '#c4a7e7', 'error': '#eb6f92', 'warning': '#f6c177',
       \ 'ok': '#9ccfd8'
       \ }}
 call add(s:classic_order, 'rose-pine')
@@ -381,8 +381,8 @@ let s:classics['rose-pine-dawn'] = {'background': 'light',
       \ 'palette': {
       \ 'bg': '#faf4ed', 'bg_alt': '#f4ede8', 'bg_sel': '#dfdad9', 'line': '#9893a5',
       \ 'fg': '#575279', 'comment': '#9893a5', 'keyword': '#286983', 'func': '#d7827e',
-      \ 'string': '#ea9d34', 'number': '#ea9d34', 'type': '#56949f', 'special': '#b4637a',
-      \ 'preproc': '#907aa9', 'accent': '#907aa9', 'error': '#b4637a', 'warning': '#ea9d34',
+      \ 'string': '#ea9d34', 'number': '#907aa9', 'type': '#56949f', 'special': '#b4637a',
+      \ 'preproc': '#797593', 'accent': '#907aa9', 'error': '#b4637a', 'warning': '#ea9d34',
       \ 'ok': '#56949f'
       \ }}
 call add(s:classic_order, 'rose-pine-dawn')
@@ -402,7 +402,7 @@ let s:classics['everforest-dark'] = {'background': 'dark',
       \ 'bg': '#2d353b', 'bg_alt': '#343f44', 'bg_sel': '#543a48', 'line': '#7a8478',
       \ 'fg': '#d3c6aa', 'comment': '#859289', 'keyword': '#e67e80', 'func': '#a7c080',
       \ 'string': '#83c092', 'number': '#d699b6', 'type': '#dbbc7f', 'special': '#e69875',
-      \ 'preproc': '#d699b6', 'accent': '#a7c080', 'error': '#e67e80', 'warning': '#dbbc7f',
+      \ 'preproc': '#7fbbb3', 'accent': '#a7c080', 'error': '#e67e80', 'warning': '#dbbc7f',
       \ 'ok': '#a7c080'
       \ }}
 call add(s:classic_order, 'everforest-dark')
@@ -412,7 +412,7 @@ let s:classics['everforest-light'] = {'background': 'light',
       \ 'bg': '#fdf6e3', 'bg_alt': '#f4f0d9', 'bg_sel': '#eaedc8', 'line': '#a6b0a0',
       \ 'fg': '#5c6a72', 'comment': '#939f91', 'keyword': '#f85552', 'func': '#8da101',
       \ 'string': '#35a77c', 'number': '#df69ba', 'type': '#dfa000', 'special': '#f57d26',
-      \ 'preproc': '#df69ba', 'accent': '#8da101', 'error': '#f85552', 'warning': '#dfa000',
+      \ 'preproc': '#3a94c5', 'accent': '#8da101', 'error': '#f85552', 'warning': '#dfa000',
       \ 'ok': '#8da101'
       \ }}
 call add(s:classic_order, 'everforest-light')

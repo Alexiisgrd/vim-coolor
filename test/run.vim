@@ -577,6 +577,18 @@ function! Test_theme_classics() abort
     " Solarized light, the lowest, is 4.1:1 by design.
     call assert_true(coolor#theme#color#contrast(t.palette.fg, t.palette.bg) >= 4.0, name . ': fg on bg')
   endfor
+  " Keys, strings, numbers, keywords and types never share a color: a JSON
+  " or YAML file must not look all the same.
+  for name in classics
+    let p = coolor#theme#theme(name).palette
+    let core = ['keyword', 'func', 'string', 'number', 'type']
+    for i in range(len(core))
+      for j in range(i + 1, len(core) - 1)
+        call assert_true(coolor#theme#color#distance(p[core[i]], p[core[j]]) >= 0.025,
+              \ name . ': ' . core[i] . ' too close to ' . core[j])
+      endfor
+    endfor
+  endfor
   " A classic can be used and copied like any theme.
   execute 'Coolor gruvbox-dark'
   call assert_equal('gruvbox-dark', g:colors_name ==# 'coolor' ? g:coolor_theme : '')
