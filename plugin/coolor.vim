@@ -35,7 +35,9 @@ augroup coolor
   autocmd!
   autocmd FileType * call coolor#setup()
   " ":highlight clear" in a color scheme removes the default links.
-  autocmd ColorScheme * call coolor#syntax#links()
+  autocmd ColorScheme * call coolor#syntax#links() | call coolor#accent#refresh()
+  " Each kind of file has its own style (g:coolor_accents).
+  autocmd BufEnter,WinEnter,Syntax * call coolor#accent#apply()
 augroup END
 
 " When the vimrc sets g:coolor_theme but ':colorscheme coolor' could not run
@@ -62,6 +64,8 @@ let g:tuner_registry['vim-coolor'] = {
       \   {'name': 'coolor_transparent', 'type': 'bool', 'default': 0,
       \    'save': 0, 'on_change': 'coolor#theme#tuner_changed',
       \    'description': 'No background color in the terminal: its own background shows.'},
+      \   {'name': 'coolor_accents', 'type': 'bool', 'default': 1, 'on_change': 'coolor#accent#refresh',
+      \    'description': 'Each kind of file has its own style: JSON keys yellow, C keywords blue...'},
       \   {'name': 'coolor_syntax', 'type': 'bool', 'default': 1, 'on_change': 'coolor#refresh',
       \    'description': 'Use the common colors of vim-coolor (0: the syntax files of Vim).'},
       \   {'name': 'coolor_pairs', 'type': 'bool', 'default': 1, 'on_change': 'coolor#refresh',

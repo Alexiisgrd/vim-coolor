@@ -12,6 +12,7 @@ endif
 " ------------------------------------------------------- data and markup
 autocmd BufNewFile,BufRead *.jsonc,.eslintrc,.jshintrc,.babelrc,.swcrc,tsconfig*.json,jsconfig*.json,.devcontainer.json,devcontainer.json set filetype=jsonc
 autocmd BufNewFile,BufRead *.json5 set filetype=json5
+autocmd BufNewFile,BufRead *.tfstate,*.tfstate.backup set filetype=json
 autocmd BufNewFile,BufRead *.geojson,*.webmanifest,*.ipynb,*.jsonl,*.ndjson,*.avsc,*.arm,.prettierrc,.stylelintrc,composer.lock,flake.lock setfiletype json
 autocmd BufNewFile,BufRead *.toml,Cargo.lock,Pipfile,poetry.lock,uv.lock set filetype=toml
 autocmd BufNewFile,BufRead .editorconfig set filetype=editorconfig

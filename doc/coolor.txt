@@ -510,6 +510,12 @@ g:coolor_transparent    Set to 1 to leave the background of the terminal
                         visible: no background color for the text. The GUI
                         keeps the theme's background. Default: 0
 
+                                                          *g:coolor_accents*
+g:coolor_accents        Set to 0 to give every kind of file the same
+                        colors: the main element (keys, keywords, tags...)
+                        keeps the color of the theme. See |coolor-accents|.
+                        Default: 1
+
                                                                 *g:coolor_dir*
 g:coolor_dir            The directory of your theme files.
                         Default: the "coolor" directory in the first
@@ -594,6 +600,39 @@ themselves linked to standard groups:
   coolorList       Statement        list markers
   coolorQuote      Comment          quotes
   coolorMath       Special          math
+
+                                                        *coolor-accents*
+Each kind of file has its own style. With the themes of vim-coolor, the main
+element of a file takes the color editors give to its kind (the colors of
+the file icons of nvim-web-devicons, about 700 extensions and file names):
+
+  File               Main element          Color
+  -----------------  --------------------  ----------------
+  .json              keys                  yellow
+  .yaml              keys                  red
+  .toml              keys and [tables]     brown
+  .tfstate .tf       keys                  purple
+  .c                 keywords              blue
+  .py                keywords              gold
+  .erb               <% %>                 dark red
+  .html              tag names             orange red
+
+Only the hue is kept: the color is the theme's own color of that hue when
+there is one (the yellow of Gruvbox for JSON), else a color of that hue as
+light and as vivid as the theme. It stays readable on the background, and
+apart from the strings, numbers and comments. The main element is found in
+the syntax of the buffer, Vim's or vim-coolor's: keys, sections, headings,
+tags or keywords, else the delimiters of a template. A gray kind (.md,
+.log, .ini) keeps the colors of the theme.
+
+A file of its own kind, colored like another file type (terraform.tfstate
+is JSON, docker-compose.yml is YAML, Cargo.toml is TOML), has groups of its
+own, linked to the groups of its format: coolorJsonKeyTfstate links to
+coolorJsonKey. A JSON file and a tfstate file keep their colors side by
+side. Other groups are shared by all the windows (that is how Vim works):
+two windows of the same syntax show the style of the last one you entered.
+
+It needs 256 colors or more. |g:coolor_accents| turns it off.
 
 With the themes of vim-coolor, headings, bold, italic and links have the
 colors of the theme (|coolor-theme-groups|). To change a color for every

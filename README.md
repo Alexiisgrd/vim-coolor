@@ -77,8 +77,21 @@ Light:
 
 ## The files
 
-The same settings in JSON, YAML and TOML: keys, strings, numbers, booleans,
-dates and comments get the same colors.
+Each kind of file has its own style: the keys of JSON in yellow, of YAML in
+red, of TOML in brown, a Terraform state in purple, the keywords of C in
+blue, of Python in gold, the `<% %>` of ERB in dark red... These are the
+colors editors give to each kind of file (about 700 extensions and file
+names), adapted to the theme: only the hue is kept, so the text stays easy
+to read. Strings, numbers and comments keep the colors of the theme.
+
+![each kind of file in its own color](assets/accents.png)
+
+The same files with Gruvbox in a terminal of 256 colors:
+
+![the same files with gruvbox-dark](assets/accents-256.png)
+
+The same settings in JSON, YAML and TOML: strings, numbers, booleans, dates
+and comments in the same colors, keys in the color of each format.
 
 ![the same data in JSON, YAML and TOML](assets/same-data.png)
 
@@ -244,6 +257,7 @@ silent! colorscheme coolor
 ```vim
 let g:coolor_italic = 0          " no italic comments
 let g:coolor_transparent = 1     " the background of the terminal shows
+let g:coolor_accents = 0         " the same colors for every kind of file
 let g:coolor_syntax = 0          " keep Vim's syntax files, only close pairs and tags
 let g:coolor_pairs = 0           " do not close brackets and quotes
 let g:coolor_tags = 0            " do not close tags
@@ -308,3 +322,7 @@ license: [Tokyo Night](https://github.com/folke/tokyonight.nvim),
 [Kanagawa](https://github.com/rebelot/kanagawa.nvim) and
 [Everforest](https://github.com/sainnhe/everforest). Thanks to their
 authors.
+
+The colors of each kind of file come from the file icons of
+[nvim-web-devicons](https://github.com/nvim-tree/nvim-web-devicons) (MIT
+license, nvim-tree).

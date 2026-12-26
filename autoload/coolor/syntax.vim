@@ -147,11 +147,29 @@ function! s:todo() abort
   syntax keyword coolorTodo TODO FIXME XXX NOTE HACK contained
 endfunction
 
+" The group of the main element ({group}: coolorJsonKey...) in this buffer.
+" A file of its own kind (terraform.tfstate is JSON, docker-compose.yml is
+" YAML) has a group of its own, linked to {group}: highlight groups are
+" shared by all the windows, and each kind has its color (autoload/coolor/
+" accent.vim).
+function! s:kind(group) abort
+  let suffix = coolor#accent#suffix()
+  if suffix ==# ''
+    return a:group
+  endif
+  let group = a:group . suffix
+  let links = {}
+  let links[group] = a:group
+  call s:link(links)
+  return group
+endfunction
+
 " ------------------------------------------------------------------- JSON
 
 " {variant}: 'json', 'jsonc' (comments) or 'json5'.
 function! coolor#syntax#json(variant) abort
   let v = a:variant
+  let key = s:kind('coolorJsonKey')
   call s:todo()
   syntax match coolorJsonPunct /[{}\[\],:]/
   if v ==# 'json'
@@ -173,12 +191,12 @@ function! coolor#syntax#json(variant) abort
   endif
   syntax region coolorJsonString start=/"/ skip=/\\\\\|\\"/ end=/"/ oneline
         \ contains=coolorJsonEscape,coolorJsonBadEscape
-  syntax match coolorJsonKey /"\%([^"\\]\|\\.\)*"\ze\s*:/ contains=coolorJsonEscape,coolorJsonBadEscape
+  execute 'syntax match' key '/"\%([^"\\]\|\\.\)*"\ze\s*:/ contains=coolorJsonEscape,coolorJsonBadEscape'
   if v ==# 'json5'
     syntax region coolorJsonString start=/'/ skip=/\\\\\|\\'/ end=/'/ oneline
           \ contains=coolorJsonEscape,coolorJsonBadEscape
-    syntax match coolorJsonKey /'\%([^'\\]\|\\.\)*'\ze\s*:/ contains=coolorJsonEscape,coolorJsonBadEscape
-    syntax match coolorJsonKey /[A-Za-z0-9_$]\@<![A-Za-z_$][A-Za-z0-9_$]*\ze\s*:/
+    execute 'syntax match' key '/''\%([^''\\]\|\\.\)*''\ze\s*:/ contains=coolorJsonEscape,coolorJsonBadEscape'
+    execute 'syntax match' key '/[A-Za-z0-9_$]\@<![A-Za-z_$][A-Za-z0-9_$]*\ze\s*:/'
   endif
   " Comments: allowed in JSONC and JSON5, an error in plain JSON.
   let group = v ==# 'json' ? 'coolorJsonCommentError' : 'coolorJsonComment'
@@ -196,6 +214,7 @@ endfunction
 " ------------------------------------------------------------------- YAML
 
 function! coolor#syntax#yaml() abort
+  let key = s:kind('coolorYamlKey')
   call s:todo()
   " A value starts after "key: " or "- " and runs to the end of the line;
   " in an inline collection {...} [...] it starts after { [ , and a comma
@@ -218,10 +237,10 @@ function! coolor#syntax#yaml() abort
   syntax region coolorYamlString start=/"/ skip=/\\\\\|\\"/ end=/"/ contains=coolorYamlEscape
   syntax region coolorYamlString start=/'/ skip=/''/ end=/'/
   " Keys: "key:", "- key:", quoted keys, and keys in {...}.
-  syntax match coolorYamlKey /\%(^\s*\%([-?]\s\+\)*\)\@<=[^ \t#'"&*!|>%@`{}\[\],-]\%([^:#]\|:\S\|\S#\)*\ze\s*:\%(\s\|$\)/
-  syntax match coolorYamlKey /\%([{,]\s*\)\@<=[^ \t#'"&*!|>%@`{}\[\],][^:,{}\[\]#]*\ze\s*:\%(\s\|$\)/
-  syntax match coolorYamlKey /\%(^\s*\%([-?]\s\+\)*\)\@<=\%("\%([^"\\]\|\\.\)*"\|'\%([^']\|''\)*'\)\ze\s*:\%(\s\|$\)/
-        \ contains=coolorYamlEscape
+  execute 'syntax match' key '/\%(^\s*\%([-?]\s\+\)*\)\@<=[^ \t#''"&*!|>%@`{}\[\],-]\%([^:#]\|:\S\|\S#\)*\ze\s*:\%(\s\|$\)/'
+  execute 'syntax match' key '/\%([{,]\s*\)\@<=[^ \t#''"&*!|>%@`{}\[\],][^:,{}\[\]#]*\ze\s*:\%(\s\|$\)/'
+  execute 'syntax match' key '/\%(^\s*\%([-?]\s\+\)*\)\@<=\%("\%([^"\\]\|\\.\)*"\|''\%([^'']\|''''\)*''\)\ze\s*:\%(\s\|$\)/'
+        \ 'contains=coolorYamlEscape'
   syntax match coolorYamlMerge /\%(^\s*\%(-\s\+\)*\)\@<=<<\ze\s*:\%(\s\|$\)/
   syntax match coolorYamlPunct /:\ze\%(\s\|$\)/
   syntax match coolorYamlPunct /^\s*\zs[-?]\ze\%(\s\|$\)/
@@ -259,6 +278,8 @@ endfunction
 " ------------------------------------------------------------------- TOML
 
 function! coolor#syntax#toml() abort
+  let group = s:kind('coolorTomlKey')
+  let table = s:kind('coolorTomlTable')
   call s:todo()
   let key = '\%([A-Za-z0-9_-]\+\|"\%([^"\\]\|\\.\)*"\|''[^'']*''\)'
   let keys = key . '\%(\s*\.\s*' . key . '\)*'
@@ -275,10 +296,10 @@ function! coolor#syntax#toml() abort
   syntax region coolorTomlString start=/"""/ skip=/\\\\\|\\"/ end=/"""/
         \ contains=coolorTomlEscape,coolorTomlBadEscape
   syntax region coolorTomlString start=/'''/ end=/'''/
-  execute 'syntax match coolorTomlKey /^\s*\zs' . keys . '\ze\s*=/'
-  execute 'syntax match coolorTomlKey /\%([{,]\s*\)\@<=' . keys . '\ze\s*=/'
-  syntax match coolorTomlTable /^\s*\[[^\[\]]*\]/
-  syntax match coolorTomlTable /^\s*\[\[[^\[\]]*\]\]/
+  execute 'syntax match ' . group . ' /^\s*\zs' . keys . '\ze\s*=/'
+  execute 'syntax match ' . group . ' /\%([{,]\s*\)\@<=' . keys . '\ze\s*=/'
+  execute 'syntax match' table '/^\s*\[[^\[\]]*\]/'
+  execute 'syntax match' table '/^\s*\[\[[^\[\]]*\]\]/'
   syntax match coolorTomlComment /#.*$/ contains=coolorTodo
   syntax sync minlines=100
   call s:link({'coolorTomlKey': 'coolorKey', 'coolorTomlTable': 'coolorSection',

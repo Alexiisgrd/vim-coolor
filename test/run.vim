@@ -344,7 +344,7 @@ function! Test_detect_languages() abort
   for [name, ft, text] in [['a.rs', 'rust', []], ['a.ts', 'typescript', ['let x = 1']],
         \ ['tr.ts', 'xml', ['<?xml version="1.0"?>']], ['a.tsx', 'typescriptreact', []],
         \ ['a.kt', 'kotlin', []], ['a.swift', 'swift', []], ['a.dart', 'dart', []], ['a.zig', 'zig', []],
-        \ ['main.tf', 'terraform', ['resource "a" "b" {}']], ['a.tfvars', 'terraform-vars', []],
+        \ ['main.tf', 'terraform', ['resource "a" "b" {}']], ['a.tfvars', 'terraform-vars', []], ['terraform.tfstate', 'json', []],
         \ ['a.nix', 'nix', []], ['a.ex', 'elixir', ['defmodule A do']], ['a.exs', 'elixir', []],
         \ ['a.fs', 'fsharp', ['let x = 1']], ['a.edn', 'clojure', ['{:a 1}']], ['a.vue', 'vue', []],
         \ ['a.svelte', 'svelte', []], ['a.astro', 'astro', []], ['a.hbs', 'handlebars', []],
@@ -467,7 +467,7 @@ function! Test_options() abort
   call assert_equal('Function', s:common('coolorKey'))
   " vim-tuner sees the options.
   let reg = g:tuner_registry['vim-coolor']
-  call assert_equal(['coolor_theme', 'coolor_italic', 'coolor_transparent',
+  call assert_equal(['coolor_theme', 'coolor_italic', 'coolor_transparent', 'coolor_accents',
         \ 'coolor_syntax', 'coolor_pairs', 'coolor_tags', 'coolor_detect', 'coolor_skip', 'coolor_fenced'],
         \ map(copy(reg.options), 'v:val.name'))
   call assert_equal('', coolor#refresh())
@@ -493,7 +493,12 @@ function! Test_ascii_links() abort
   for line in split(execute('highlight'), "\n")
     let group = matchstr(line, '^coolor\w\+')
     if group !=# '' && index(common, group) < 0 && index(containers, group) < 0
-      call assert_true(index(common, s:common(group)) >= 0, group . ' -> ' . s:common(group))
+      let target = s:common(group)
+      " A file of its own kind (coolorJsonKeyTfstate) links to its format group.
+      if target =~# '^coolor\w\+Key$\|^coolor\w\+Table$' && group =~# '^' . target . '\u'
+        let target = s:common(target)
+      endif
+      call assert_true(index(common, target) >= 0, group . ' -> ' . target)
     endif
   endfor
 endfunction
@@ -787,10 +792,101 @@ function! Test_theme_from_swatch() abort
   call delete(g:coolor_vimrc)
 endfunction
 
+" The color of the main element of the buffer, as set by vim-coolor.
+function! s:fg(group) abort
+  return synIDattr(synIDtrans(hlID(a:group)), 'fg#')
+endfunction
+
+function! Test_accents() abort
+  let save = [&termguicolors, get(g:, 'coolor_theme', '')]
+  set termguicolors
+  let g:coolor_theme = 'gruvbox-dark'
+  colorscheme coolor
+  " The table: the colors editors give to each kind of file.
+  call assert_equal('#cbcb41', coolor#accent#source('data.json', 'json'))
+  call assert_equal('#599eff', coolor#accent#source('main.c', 'c'))
+  call assert_equal('#701516', coolor#accent#source('show.html.erb', 'eruby'))
+  call assert_equal('#5f43e9', coolor#accent#source('terraform.tfstate', 'json'))
+  call assert_equal('#458ee6', coolor#accent#source('Dockerfile', 'dockerfile'))
+  call assert_equal('#599eff', coolor#accent#source('', 'c'))
+  " Every theme: readable, apart from the strings, numbers and comments, and
+  " the formats do not all look alike.
+  let sources = ['#cbcb41', '#d70000', '#9c4221', '#599eff', '#5f43e9', '#ffbc03', '#e37933']
+  for name in coolor#theme#names()
+    let t = coolor#theme#theme(name)
+    let p = t.palette
+    let seen = {}
+    for src in sources
+      let hex = coolor#accent#adapt(src, p, t.background)
+      call assert_true(coolor#theme#color#valid(hex), name . ' ' . src)
+      call assert_true(coolor#theme#color#contrast(hex, p.bg) >= 3.0, name . ' ' . src . ' ' . hex)
+      for role in ['string', 'number', 'comment']
+        call assert_true(coolor#theme#color#distance(hex, p[role]) >= 0.02, name . ' ' . src . ' ' . role)
+      endfor
+      let seen[hex] = 1
+    endfor
+    call assert_true(len(seen) >= 4, name . ': ' . string(keys(seen)))
+  endfor
+  call assert_equal('', coolor#accent#adapt('#dddddd', coolor#theme#theme('ember').palette, 'dark'))
+  " Applied to the buffers: JSON keys, the keywords of C, the <% %> of ERB.
+  let files = []
+  for [name, lines, group] in [['t.json', ['{"a": 1}'], 'coolorJsonKey'],
+        \ ['t.yaml', ['a: 1'], 'coolorYamlKey'],
+        \ ['t.c', ['int main(void) { if (1) return 0; }'], 'cConditional'],
+        \ ['t.erb', ['<% if x %>'], 'erubyDelimiter']]
+    let file = s:dir . '/' . name
+    call writefile(lines, file)
+    execute 'edit!' fnameescape(file)
+    doautocmd BufEnter
+    call add(files, [name, group, s:fg(group)])
+  endfor
+  let p = coolor#theme#theme('gruvbox-dark').palette
+  call assert_equal(coolor#accent#adapt('#cbcb41', p, 'dark'), files[0][2])
+  call assert_equal(coolor#accent#adapt('#d70000', p, 'dark'), files[1][2])
+  call assert_equal(coolor#accent#adapt('#599eff', p, 'dark'), files[2][2])
+  call assert_equal(coolor#accent#adapt('#701516', p, 'dark'), files[3][2])
+  let colors = {}
+  for f in files
+    let colors[f[2]] = 1
+  endfor
+  call assert_equal(4, len(colors), string(files))
+  " The same syntax, another kind: groups of its own, so that a JSON file
+  " and a tfstate file keep their colors side by side.
+  let file = s:dir . '/terraform.tfstate'
+  call writefile(['{"version": 4}'], file)
+  execute 'edit!' fnameescape(file)
+  doautocmd BufEnter
+  call assert_equal('json', &filetype)
+  call assert_equal('coolorJsonKeyTfstate', s:at(1, '"version"'))
+  call assert_equal(coolor#accent#adapt('#5f43e9', p, 'dark'), s:fg('coolorJsonKeyTfstate'))
+  call assert_equal(files[0][2], s:fg('coolorJsonKey'))
+  call assert_equal('Tfstate', coolor#accent#suffix())
+  let file = s:dir . '/docker-compose.yml'
+  call writefile(['services:'], file)
+  execute 'edit!' fnameescape(file)
+  call assert_equal('coolorYamlKeyDockercomposeyml', s:at(1, 'services'))
+  " Off: the groups take the colors of the theme again.
+  let g:coolor_accents = 0
+  call coolor#accent#refresh()
+  call assert_equal(p.func, s:fg('coolorJsonKey'))
+  call assert_equal('coolorKey', s:common('coolorJsonKey'))
+  unlet g:coolor_accents
+  " A new theme: its own colors.
+  let g:coolor_theme = 'tokyonight-day'
+  colorscheme coolor
+  execute 'buffer' bufnr(s:dir . '/t.erb')
+  doautocmd BufEnter
+  call assert_equal(coolor#accent#adapt('#701516', coolor#theme#theme('tokyonight-day').palette, 'light'),
+        \ s:fg('erubyDelimiter'))
+  enew!
+  let &termguicolors = save[0]
+  let g:coolor_theme = save[1]
+endfunction
+
 let s:tests = ['Test_json', 'Test_yaml', 'Test_toml_ini_env', 'Test_xml_html', 'Test_markup',
       \ 'Test_code', 'Test_templates', 'Test_special', 'Test_fallback', 'Test_detect',
       \ 'Test_detect_languages', 'Test_commentstring', 'Test_pairs', 'Test_tags', 'Test_options', 'Test_ascii_links']
-      \ + ['Test_theme_color', 'Test_theme_readability', 'Test_theme_classics', 'Test_theme_engine', 'Test_theme_colorscheme', 'Test_theme_user_theme', 'Test_theme_vimrc', 'Test_theme_commands', 'Test_theme_interactive', 'Test_theme_from_swatch']
+      \ + ['Test_theme_color', 'Test_theme_readability', 'Test_theme_classics', 'Test_accents', 'Test_theme_engine', 'Test_theme_colorscheme', 'Test_theme_user_theme', 'Test_theme_vimrc', 'Test_theme_commands', 'Test_theme_interactive', 'Test_theme_from_swatch']
 if $COOLOR_TESTS !=# ''
   let s:tests = split($COOLOR_TESTS)
 endif
