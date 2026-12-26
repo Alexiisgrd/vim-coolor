@@ -344,7 +344,9 @@ function! Test_detect_languages() abort
   for [name, ft, text] in [['a.rs', 'rust', []], ['a.ts', 'typescript', ['let x = 1']],
         \ ['tr.ts', 'xml', ['<?xml version="1.0"?>']], ['a.tsx', 'typescriptreact', []],
         \ ['a.kt', 'kotlin', []], ['a.swift', 'swift', []], ['a.dart', 'dart', []], ['a.zig', 'zig', []],
-        \ ['main.tf', 'terraform', ['resource "a" "b" {}']], ['a.tfvars', 'terraform-vars', []], ['terraform.tfstate', 'json', []],
+        \ ['main.tf', 'terraform', ['resource "a" "b" {}']], ['a.tfvars', 'terraform-vars', []], ['terraform.tfstate', 'json', []], ['a.build', 'bzl', []], ['meson.build', 'meson', []],
+        \ ['1.migration', 'sql', ['CREATE TABLE a (id int);']], ['2.migration', 'ruby', ['class A < ActiveRecord::Migration[7.0]']],
+        \ ['u.seed', 'javascript', ['exports.seed = async function(knex) {}']],
         \ ['a.nix', 'nix', []], ['a.ex', 'elixir', ['defmodule A do']], ['a.exs', 'elixir', []],
         \ ['a.fs', 'fsharp', ['let x = 1']], ['a.edn', 'clojure', ['{:a 1}']], ['a.vue', 'vue', []],
         \ ['a.svelte', 'svelte', []], ['a.astro', 'astro', []], ['a.hbs', 'handlebars', []],
@@ -809,6 +811,14 @@ function! Test_accents() abort
   call assert_equal('#5f43e9', coolor#accent#source('terraform.tfstate', 'json'))
   call assert_equal('#458ee6', coolor#accent#source('Dockerfile', 'dockerfile'))
   call assert_equal('#599eff', coolor#accent#source('', 'c'))
+  " No icon color: the colors of GitHub (Jinja, AsciiDoc), else a hue of
+  " its own (reStructuredText is black for GitHub, systemd has no color).
+  call assert_equal('#a52a22', coolor#accent#source('a.j2', 'jinja'))
+  call assert_equal('#73a0c5', coolor#accent#source('a.adoc', 'asciidoc'))
+  for [name, ft] in [['a.rst', 'rst'], ['a.service', 'systemd'], ['a.proto', 'proto'],
+        \ ['a.dbml', 'dbml'], ['a.ninja', 'ninja'], ['a.ini', 'dosini'], ['a.log', 'log']]
+    call assert_true(coolor#theme#color#valid(coolor#accent#source(name, ft)), name)
+  endfor
   " Every theme: readable, apart from the strings, numbers and comments, and
   " the formats do not all look alike.
   let sources = ['#cbcb41', '#d70000', '#9c4221', '#599eff', '#5f43e9', '#ffbc03', '#e37933']
@@ -828,6 +838,17 @@ function! Test_accents() abort
     call assert_true(len(seen) >= 4, name . ': ' . string(keys(seen)))
   endfor
   call assert_equal('', coolor#accent#adapt('#dddddd', coolor#theme#theme('ember').palette, 'dark'))
+  " Two file types never look alike, even with the same color in editors:
+  " JSON and JavaScript, Ruby and ERB.
+  for name in coolor#theme#names()
+    let t = coolor#theme#theme(name)
+    let pairs = [['json', 'javascript'], ['ruby', 'eruby'], ['yaml', 'toml'], ['json', 'python']]
+    for [a, b] in pairs
+      let ca = coolor#accent#adapt(coolor#accent#source('', a), t.palette, t.background, a)
+      let cb = coolor#accent#adapt(coolor#accent#source('', b), t.palette, t.background, b)
+      call assert_true(coolor#theme#color#distance(ca, cb) >= 0.03, name . ' ' . a . '/' . b . ' ' . ca . ' ' . cb)
+    endfor
+  endfor
   " Applied to the buffers: JSON keys, the keywords of C, the <% %> of ERB.
   let files = []
   for [name, lines, group] in [['t.json', ['{"a": 1}'], 'coolorJsonKey'],
@@ -841,10 +862,10 @@ function! Test_accents() abort
     call add(files, [name, group, s:fg(group)])
   endfor
   let p = coolor#theme#theme('gruvbox-dark').palette
-  call assert_equal(coolor#accent#adapt('#cbcb41', p, 'dark'), files[0][2])
-  call assert_equal(coolor#accent#adapt('#d70000', p, 'dark'), files[1][2])
-  call assert_equal(coolor#accent#adapt('#599eff', p, 'dark'), files[2][2])
-  call assert_equal(coolor#accent#adapt('#701516', p, 'dark'), files[3][2])
+  call assert_equal(coolor#accent#adapt('#cbcb41', p, 'dark', 'json'), files[0][2])
+  call assert_equal(coolor#accent#adapt('#d70000', p, 'dark', 'yaml'), files[1][2])
+  call assert_equal(coolor#accent#adapt('#599eff', p, 'dark', 'c'), files[2][2])
+  call assert_equal(coolor#accent#adapt('#701516', p, 'dark', 'eruby'), files[3][2])
   let colors = {}
   for f in files
     let colors[f[2]] = 1
@@ -858,7 +879,7 @@ function! Test_accents() abort
   doautocmd BufEnter
   call assert_equal('json', &filetype)
   call assert_equal('coolorJsonKeyTfstate', s:at(1, '"version"'))
-  call assert_equal(coolor#accent#adapt('#5f43e9', p, 'dark'), s:fg('coolorJsonKeyTfstate'))
+  call assert_equal(coolor#accent#adapt('#5f43e9', p, 'dark', 'json'), s:fg('coolorJsonKeyTfstate'))
   call assert_equal(files[0][2], s:fg('coolorJsonKey'))
   call assert_equal('Tfstate', coolor#accent#suffix())
   let file = s:dir . '/docker-compose.yml'
@@ -876,7 +897,7 @@ function! Test_accents() abort
   colorscheme coolor
   execute 'buffer' bufnr(s:dir . '/t.erb')
   doautocmd BufEnter
-  call assert_equal(coolor#accent#adapt('#701516', coolor#theme#theme('tokyonight-day').palette, 'light'),
+  call assert_equal(coolor#accent#adapt('#701516', coolor#theme#theme('tokyonight-day').palette, 'light', 'eruby'),
         \ s:fg('erubyDelimiter'))
   enew!
   let &termguicolors = save[0]

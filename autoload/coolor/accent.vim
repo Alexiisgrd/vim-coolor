@@ -33,6 +33,20 @@ let s:ft_ext = {'python': 'py', 'ruby': 'rb', 'eruby': 'erb', 'javascript': 'js'
       \ 'gomod': 'go.mod', 'gosum': 'go.sum', 'gitignore': '.gitignore',
       \ 'gitattributes': '.gitattributes', 'editorconfig': '.editorconfig'}
 
+" The name of a file type in the colors of GitHub, when it is not the
+" same.
+let s:ft_lang = {'sh': 'shell', 'bash': 'shell', 'zsh': 'shell', 'csh': 'shell', 'tcsh': 'shell', 'dosini': 'ini',
+      \ 'jproperties': 'javaproperties', 'dosbatch': 'batchfile', 'vb': 'visualbasic.net',
+      \ 'aspvbs': 'classicasp', 'aspx': 'asp.net', 'cs': 'c#', 'fsharp': 'f#',
+      \ 'eruby': 'htmlerb', 'htmldjango': 'htmldjango', 'jinja': 'jinja', 'velocity': 'velocitytemplatelanguage',
+      \ 'smarty': 'smarty', 'freemarker': 'freemarker', 'jsp': 'javaserverpages',
+      \ 'idris2': 'idris', 'cqlang': 'cql', 'gdshader': 'gdshader', 'docbk': 'docbook',
+      \ 'systemd': 'systemd', 'rst': 'restructuredtext', 'mediawiki': 'wikitext',
+      \ 'webvtt': 'webvtt', 'proto': 'protocolbuffer', 'progress': 'openedgeabl',
+      \ 'man': 'roff', 'nroff': 'roff', 'meson': 'meson', 'ninja': 'ninja', 'wat': 'webassembly',
+      \ 'xhtml': 'html', 'xsd': 'xml', 'dtd': 'dtd', 'jsonnet': 'jsonnet', 'rego': 'openpolicyagent',
+      \ 'sentinel': 'sentinel', 'mysql': 'sql', 'dbml': 'dbml', 'xcconfig': 'xcconfig'}
+
 " Kinds the icons leave gray, given the color they are known by.
 let s:extra = {'md': '#083fa1', 'markdown': '#083fa1', 'mdx': '#083fa1',
       \ 'tfstate': '#5f43e9', 'tfstate.backup': '#5f43e9', 'go.mod': '#519aba',
@@ -74,61 +88,105 @@ endfunction
 function! s:kind(...) abort
   let name = tolower(a:0 ? a:1 : expand('%:t'))
   let ft = a:0 > 1 ? a:2 : &filetype
-  let by_name = coolor#accent#colors#by_name()
-  let by_ext = coolor#accent#colors#by_extension()
+  " The name, then its extensions: Dockerfile, show.html.erb, html.erb, erb.
   let keys = name ==# '' ? [] : [name]
   let parts = split(name, '\.', 1)
   for i in range(1, len(parts) - 1)
     call add(keys, join(parts[i :], '.'))
   endfor
-  call extend(keys, [get(s:ft_ext, ft, ft), ft])
-  for key in keys
-    if key ==# ''
-      continue
-    endif
-    for table in [s:extra, by_name, by_ext]
-      if has_key(table, key)
+  let fts = ft ==# '' ? [] : [get(s:ft_ext, ft, ft), ft]
+  " 1. The file icons: the name, its extensions, the file type.
+  for key in keys + fts
+    for table in [s:extra, coolor#accent#colors#by_name(), coolor#accent#colors#by_extension()]
+      if has_key(table, key) && !s:gray(table[key])
         return [key, table[key]]
       endif
     endfor
   endfor
+  " 2. The colors of GitHub: the file type as a language, then the
+  " extensions.
+  let langs = coolor#accent#colors#by_language()
+  for key in ft ==# '' ? [] : [get(s:ft_lang, ft, ft), ft]
+    if has_key(langs, key) && !s:gray(langs[key])
+      return [ft, langs[key]]
+    endif
+  endfor
+  let exts = coolor#accent#colors#by_language_extension()
+  for key in keys[1:]
+    if has_key(exts, key) && !s:gray(exts[key])
+      return [key, exts[key]]
+    endif
+  endfor
+  " 3. Else a hue of its own, from the name of the file type: a format
+  " with no color, or a gray one, still looks like no other.
+  if ft !=# '' && index(['text', 'help', 'qf', 'netrw'], ft) < 0
+    let n = 0
+    for c in split(ft, '\zs')
+      let n = (n * 31 + char2nr(c)) % 3600
+    endfor
+    return [ft, coolor#theme#color#from_oklch(0.68, 0.14, n / 10.0)]
+  endif
   return ['', '']
+endfunction
+
+" Is {hex} a gray, with no hue to give?
+function! s:gray(hex) abort
+  return coolor#theme#color#oklch(a:hex)[1] < 0.04
 endfunction
 
 " The best-known kinds, given their colors first and in this order: each
 " one apart from the ones before it. The other kinds stay apart from all of
 " them.
-let s:known = ['json', 'yaml', 'toml', 'tf', 'c', 'cpp', 'py', 'js', 'ts', 'rs', 'go', 'rb',
-      \ 'erb', 'html', 'xml', 'css', 'md', 'java', 'sh', 'php', 'vue', 'lua', 'sql',
-      \ 'dockerfile', 'kt', 'swift', 'cs', 'scss']
-let s:assigned = {}   " palette -> {source: color} of the known kinds
+let s:known = ['json', 'yaml', 'toml', 'terraform', 'c', 'cpp', 'python', 'javascript',
+      \ 'typescript', 'rust', 'go', 'ruby', 'eruby', 'html', 'xml', 'css', 'markdown', 'java',
+      \ 'sh', 'php', 'vue', 'lua', 'sql', 'dockerfile', 'kotlin', 'swift', 'cs', 'scss']
+let s:assigned = {}   " palette -> {file type: color} of the known kinds
 
 " The color of {source} for the palette {p}: a color of the theme with the
 " same hue and vividness, else the hue of {source} with the lightness of the
 " theme; readable on the background, apart from the strings, numbers,
-" comments and text, and apart from the colors of the best-known kinds. ''
-" when {source} is gray.
-function! coolor#accent#adapt(source, p, background) abort
+" comments and text, and apart from the colors of the best-known kinds: two
+" file types never look alike, even when editors give them the same color
+" (JSON and JavaScript). Optional: the file type of the file ({source} is
+" then the color of its kind). '' when {source} is gray.
+function! coolor#accent#adapt(source, p, background, ...) abort
   let id = string(a:p)
   if !has_key(s:assigned, id)
     let s:assigned[id] = {}
     let done = s:assigned[id]
-    let tables = [s:extra, coolor#accent#colors#by_name(), coolor#accent#colors#by_extension()]
-    for kind in s:known
-      for table in tables
-        if has_key(table, kind)
-          let src = tolower(table[kind])
-          if !has_key(done, src)
-            let done[src] = s:pick(src, a:p, a:background, done)
-          endif
-          break
-        endif
-      endfor
+    for ft in s:known
+      let src = s:kind('', ft)[1]
+      if src !=# ''
+        let done[ft] = s:pick(tolower(src), a:p, a:background, done)
+      endif
     endfor
   endif
   let done = s:assigned[id]
   let src = tolower(a:source)
-  return has_key(done, src) ? done[src] : s:pick(src, a:p, a:background, done)
+  let ft = a:0 ? a:1 : ''
+  if ft ==# ''
+    " No file type: the first known kind of this color.
+    for known in s:known
+      if has_key(done, known) && tolower(s:kind('', known)[1]) ==# src
+        return done[known]
+      endif
+    endfor
+  else
+    " A file of a known file type: its color, or one close to it for a
+    " variant of the same kind (.mjs and .js), apart from the others.
+    if has_key(done, ft)
+      let own = tolower(s:kind('', ft)[1])
+      if own ==# src
+        return done[ft]
+      endif
+      if coolor#theme#color#distance(own, src) < 0.08
+        let taken = copy(done)
+        call remove(taken, ft)
+        return s:pick(src, a:p, a:background, taken)
+      endif
+    endif
+  endif
+  return s:pick(src, a:p, a:background, done)
 endfunction
 
 " Is {hex} apart enough from the colors of the theme and from {taken}?
@@ -138,9 +196,8 @@ function! s:apart(hex, p, src, taken) abort
       return 0
     endif
   endfor
-  for [src, hex] in items(a:taken)
+  for hex in values(a:taken)
     if hex !=# '' && coolor#theme#color#distance(a:hex, hex) < 0.05
-          \ && coolor#theme#color#distance(src, a:src) >= 0.02
       return 0
     endif
   endfor
@@ -180,7 +237,7 @@ function! s:pick(source, p, background, taken) abort
   let C = c0 * coolor#theme#color#oklch(a:p.keyword)[1] / 0.16
   let C = C < 0.05 ? 0.05 : C > 0.25 ? 0.25 : C
   let step = a:background ==# 'light' ? -0.03 : 0.03
-  let first = ''
+  let best = ['', -1.0]
   " Turn the hue a little, or change the lightness, until it is apart.
   for [turn, dl] in [[0, 0.0], [0, 0.07], [0, -0.07], [12, 0.0], [-12, 0.0], [12, 0.07],
         \ [-12, 0.07], [12, -0.07], [-12, -0.07], [24, 0.0], [-24, 0.0], [0, 0.14], [0, -0.14],
@@ -197,12 +254,22 @@ function! s:pick(source, p, background, taken) abort
       let n += 1
       let hex = coolor#theme#color#from_oklch(l, C, hue + turn)
     endwhile
-    let first = first ==# '' ? hex : first
     if s:apart(hex, a:p, a:source, a:taken)
       return hex
     endif
+    " No room: keep the one farthest from the colors already given.
+    let d = 1.0
+    for other in values(a:taken) + [a:p.string, a:p.number, a:p.comment, a:p.fg]
+      if other !=# ''
+        let e = coolor#theme#color#distance(hex, other)
+        let d = e < d ? e : d
+      endif
+    endfor
+    if d > best[1]
+      let best = [hex, d]
+    endif
   endfor
-  return first
+  return best[0]
 endfunction
 
 " The groups {group} links to, one after the other.
@@ -296,9 +363,10 @@ function! coolor#accent#apply() abort
   endif
   let s:done = key
   let theme = coolor#theme#theme(g:coolor_theme)
-  let source = coolor#accent#source()
+  " Help, quickfix, terminal...: no kind of file.
+  let source = &buftype !=# '' ? '' : coolor#accent#source()
   let hex = source ==# '' || empty(theme) ? ''
-        \ : coolor#accent#adapt(source, theme.palette, theme.background)
+        \ : coolor#accent#adapt(source, theme.palette, theme.background, &filetype)
   for group in s:find_targets()
     let chain = s:chain(group)
     if empty(chain)

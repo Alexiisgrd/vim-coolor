@@ -80,9 +80,12 @@ Light:
 Each kind of file has its own style: the keys of JSON in yellow, of YAML in
 red, of TOML in brown, a Terraform state in purple, the keywords of C in
 blue, of Python in gold, the `<% %>` of ERB in dark red... These are the
-colors editors give to each kind of file (about 700 extensions and file
-names), adapted to the theme: only the hue is kept, so the text stays easy
-to read. Strings, numbers and comments keep the colors of the theme.
+colors editors give to each kind of file (the file icons, about 700
+extensions and file names, then the colors of the languages on GitHub),
+adapted to the theme: only the hue is kept, so the text stays easy to read.
+Two file types never look alike, even JSON and JavaScript, which editors
+show in the same yellow. Strings, numbers and comments keep the colors of
+the theme.
 
 ![each kind of file in its own color](assets/accents.png)
 
@@ -325,4 +328,6 @@ authors.
 
 The colors of each kind of file come from the file icons of
 [nvim-web-devicons](https://github.com/nvim-tree/nvim-web-devicons) (MIT
-license, nvim-tree).
+license, nvim-tree) and from the language colors of
+[GitHub Linguist](https://github.com/github-linguist/linguist) (MIT license,
+GitHub).

@@ -28,6 +28,7 @@ autocmd BufNewFile,BufRead *.asset call coolor#detect#content('asset')
 autocmd BufNewFile,BufRead *.map call coolor#detect#content('map')
 autocmd BufNewFile,BufRead *.config call coolor#detect#content('config')
 autocmd BufNewFile,BufRead *.lock call coolor#detect#content('lock')
+autocmd BufNewFile,BufRead *.migration,*.seed call coolor#detect#content('migration')
 autocmd BufNewFile,BufRead *.conf setfiletype conf
 autocmd BufNewFile,BufRead *.mdx setfiletype mdx
 autocmd BufNewFile,BufRead *.org setfiletype org
@@ -131,6 +132,7 @@ autocmd BufNewFile,BufRead *.dbml setfiletype dbml
 " ------------------------------------------------------ build, the rest
 autocmd BufNewFile,BufRead *.make setfiletype make
 autocmd BufNewFile,BufRead *.bazel,*.bzl,BUILD,WORKSPACE,*.buck,BUCK setfiletype bzl
+autocmd BufNewFile,BufRead *.build if expand('<afile>:t') !=? 'meson.build' | setfiletype bzl | endif
 autocmd BufNewFile,BufRead meson.build,meson_options.txt,meson.options,*.meson setfiletype meson
 autocmd BufNewFile,BufRead *.sbt setfiletype sbt
 autocmd BufNewFile,BufRead go.mod,go.work call coolor#detect#fix('gomod', ['modsim3', 'lprolog', 'modula2'])

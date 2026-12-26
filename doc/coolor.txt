@@ -603,8 +603,11 @@ themselves linked to standard groups:
 
                                                         *coolor-accents*
 Each kind of file has its own style. With the themes of vim-coolor, the main
-element of a file takes the color editors give to its kind (the colors of
-the file icons of nvim-web-devicons, about 700 extensions and file names):
+element of a file takes the color editors give to its kind: the color of its
+file icon in nvim-web-devicons (about 700 extensions and file names), else
+the color of its language on GitHub (about 1000 languages). A kind with no
+color, or a gray one (.rst, .ini, .log, systemd units), gets a hue of its
+own, from the name of its file type:
 
   File               Main element          Color
   -----------------  --------------------  ----------------
@@ -620,10 +623,12 @@ the file icons of nvim-web-devicons, about 700 extensions and file names):
 Only the hue is kept: the color is the theme's own color of that hue when
 there is one (the yellow of Gruvbox for JSON), else a color of that hue as
 light and as vivid as the theme. It stays readable on the background, and
-apart from the strings, numbers and comments. The main element is found in
+apart from the strings, numbers and comments. Two file types never look
+alike, even when editors give them the same color (JSON and JavaScript, Ruby
+and ERB). The main element is found in
 the syntax of the buffer, Vim's or vim-coolor's: keys, sections, headings,
-tags or keywords, else the delimiters of a template. A gray kind (.md,
-.log, .ini) keeps the colors of the theme.
+tags or keywords, else the delimiters of a template. Help, quickfix and
+terminal windows keep the colors of the theme.
 
 A file of its own kind, colored like another file type (terraform.tfstate
 is JSON, docker-compose.yml is YAML, Cargo.toml is TOML), has groups of its

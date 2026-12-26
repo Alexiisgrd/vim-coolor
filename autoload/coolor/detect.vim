@@ -115,6 +115,18 @@ function! coolor#detect#content(kind) abort
     elseif empty(lines) && &filetype ==# ''
       setfiletype puppet
     endif
+  elseif a:kind ==# 'migration'
+    " Database migrations and seeds: SQL, or the code of a framework.
+    let text = join(lines, "\n")
+    if text =~# '<?php'
+      setfiletype php
+    elseif text =~# '\<ActiveRecord\>\|^\s*def \%(up\|down\|change\)\>\|^\s*class \u\w* <'
+      setfiletype ruby
+    elseif text =~# '\<\%(exports\.\%(up\|down\|seed\)\|module\.exports\|export \%(async \)\=function\)\>'
+      setfiletype javascript
+    elseif text =~? '^\s*\%(create\|alter\|drop\|insert\|update\|delete\|select\|begin\|--\)\>'
+      setfiletype sql
+    endif
   elseif a:kind ==# 'nroff'
     " Manual pages: .TH, .SH...
     if first =~# '^\.\%(TH\|SH\|Dd\|\\"\)\|^''\\"'
