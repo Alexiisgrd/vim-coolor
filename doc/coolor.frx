@@ -1,0 +1,772 @@
+*coolor.txt*  Themes de couleurs, une meme coloration des fichiers.
+
+Auteur :  Alexiisgrd
+Licence : MIT (voir le fichier LICENSE)
+Besoin :  Vim 8.0 ou plus recent
+
+==============================================================================
+SOMMAIRE                                                     *coolor-contents*
+
+  1. Introduction ............................. |coolor-intro|
+  2. Choisir un theme ......................... |coolor-themes|
+  3. Modifier un theme ........................ |coolor-edit|
+  4. Les fichiers des themes .................. |coolor-files|
+  5. Roles .................................... |coolor-roles|
+  6. Les groupes d'un theme ................... |coolor-theme-groups|
+  7. Le bloc du vimrc ......................... |coolor-vimrc|
+  8. Terminaux ................................ |coolor-terminals|
+  9. Formats de donnees ....................... |coolor-formats|
+ 10. Langages de balisage ..................... |coolor-markup|
+ 11. Les langages que Vim ne connait pas ...... |coolor-languages|
+ 12. Types de fichiers ........................ |coolor-detect|
+ 13. Commandes ................................ |coolor-commands|
+ 14. Options .................................. |coolor-options|
+ 15. Les couleurs des fichiers ................ |coolor-colors|
+ 16. Les groupes de chaque format ............. |coolor-groups|
+ 17. vim-tuner ................................ |coolor-tuner|
+ 18. Groupes de coloration du menu ............ |coolor-menu|
+ 19. Venir de vim-swatch ...................... |coolor-swatch|
+
+==============================================================================
+1. INTRODUCTION                                                 *coolor-intro*
+
+vim-coolor donne a Vim ses couleurs, et rend faciles a lire les fichiers que
+vous modifiez :
+
+- les themes de couleurs les plus connus (Tokyo Night, Catppuccin, Gruvbox,
+  Dracula, Nord, One Dark, Monokai, Solarized, Rose Pine, Kanagawa et
+  Everforest), en premier dans la liste, et 30 themes originaux, 20 sombres et
+  10 clairs, choisis dans un menu qui montre chacun tout de suite sur votre
+  code ; tous peuvent etre copies et changes, couleur par couleur et groupe
+  par groupe, pour en faire un theme a vous (|coolor-themes|) ;
+- une meme coloration pour les fichiers de donnees : une cle, un texte, un
+  nombre, un booleen ou un commentaire a la meme couleur dans les fichiers
+  JSON, YAML, TOML, INI, .properties et .env, et les balises, les attributs et
+  les valeurs ont les memes couleurs en XML, HTML et SVG (|coolor-formats|) ;
+- une meme coloration pour les langages de balisage : un titre, du gras, un
+  lien ou un bloc de code se ressemblent en Markdown, MDX, reStructuredText,
+  AsciiDoc, LaTeX, Org et MediaWiki (|coolor-markup|) ;
+- des couleurs pour plus de cent extensions d'aujourd'hui : quand Vim n'a pas
+  de fichier de syntaxe pour Rust, TypeScript, Kotlin, Vue, Terraform, CSV,
+  les journaux... (Vim 8.0 n'en connait aucun), vim-coolor les colore lui-meme
+  (|coolor-languages|), et les fichiers recoivent le bon type
+  (|coolor-detect|).
+
+Pour fermer les parentheses, les guillemets et les balises pendant la saisie,
+ce que vim-coolor faisait avant, voir vim-pair-pressure :
+https://github.com/Alexiisgrd/vim-pair-pressure
+
+La coloration des fichiers marche avec tous les themes : ses couleurs viennent
+des groupes standard (String, Number, Function...) que chaque theme definit.
+Ceux de vim-coolor en font partie.
+
+Rien a regler : ouvrez un fichier, ou lancez :Coolor pour choisir un theme.
+
+Les themes originaux sont faits pour etre faciles a lire :
+- le texte a un contraste de 7:1 ou plus avec le fond, les couleurs de syntaxe
+  4.5:1 ou plus (les niveaux WCAG pour le texte) ;
+- les sept couleurs de syntaxe ont la meme clarte et la meme vivacite et
+  different par leur teinte, reparties autour du cercle des couleurs : aucune
+  ne crie, et chacune se distingue facilement des autres.
+Les tests verifient ces regles pour chaque theme original.
+
+Les themes connus gardent les couleurs choisies par leurs auteurs, placees sur
+les roles de vim-coolor (|coolor-roles|) : Tokyo Night (night, storm, day),
+Catppuccin (mocha, latte), Gruvbox (dark, light), Dracula, Nord, One Dark,
+Monokai, Solarized (dark, light), Rose Pine (et dawn), Kanagawa et Everforest
+(dark, light). Leurs palettes viennent de leurs projets, sous licence MIT.
+Comme tous les themes, ils peuvent etre copies et changes.
+
+==============================================================================
+2. CHOISIR UN THEME                                            *coolor-themes*
+                                                                     *:Coolor*
+:Coolor                 Ouvrir le menu des themes. Il s'ouvre a droite de
+                        l'ecran ; le code reste visible a gauche, et le theme
+                        sous le curseur est tout de suite montre sur lui et
+                        sur l'exemple de code en bas du menu.
+
+:Coolor {nom}           Utiliser directement le theme {nom} pour le type du
+                        fichier courant, et l'enregistrer dans le vimrc
+                        (|coolor-vimrc|). <Tab> complete les noms.
+
+:Coolor! {nom}          Faire de {nom} le theme par defaut, pour tous les
+                        fichiers.
+
+                                                         *coolor-per-filetype*
+Chaque type de fichier peut avoir son propre theme. Par defaut, tous les
+fichiers utilisent le theme par defaut (|g:coolor_theme|) avec le style de
+leur genre (|coolor-accents|). Quand vous choisissez un theme dans un fichier
+JSON, il devient le theme des fichiers JSON seulement (|g:coolor_themes|),
+avec ses propres couleurs : les autres fichiers gardent le theme par defaut.
+Les couleurs valent pour tout l'ecran (c'est ainsi que Vim fonctionne) :
+entrer dans une fenetre d'un autre type de fichier montre son theme. Dans un
+fichier sans type, le choix est le theme par defaut.
+
+                                                              *<Plug>(coolor)*
+Il n'y a pas de raccourci par defaut. Pour ouvrir le menu avec <Leader>c : >
+
+    nmap <Leader>c <Plug>(coolor)
+<
+Les touches du menu des themes :
+
+    j k  <Down> <Up>    bouger (et voir le resultat)
+    g G                 premier, dernier theme
+    CTRL-D CTRL-U       une page plus bas, plus haut
+    /                   filtrer les themes : tapez une partie du nom, ou
+                        "dark" (sombres), "light" (clairs), "classic"
+                        (connus), "mine" (les votres) ; <CR> pour garder le
+                        filtre, <Esc> pour l'effacer
+    <CR>                utiliser le theme pour le type du fichier (pour tous
+                        les fichiers quand il n'en a pas), l'enregistrer dans
+                        le vimrc et fermer
+    A                   utiliser le theme pour tous les fichiers : le theme
+                        par defaut
+    R                   le type de fichier reprend les couleurs par defaut
+    e                   modifier une copie du theme (|coolor-edit|)
+    D                   supprimer le theme, si c'est un des votres
+    i                   commentaires en italique ou non (|g:coolor_italic|)
+    t                   fond transparent ou non (|g:coolor_transparent|)
+    q  <Esc>            fermer et remettre les couleurs d'avant
+
+Un "=" marque le theme utilise. Les pastilles apres le nom montrent le fond,
+le texte et les sept couleurs de syntaxe.
+
+==============================================================================
+3. MODIFIER UN THEME                                             *coolor-edit*
+                                                                 *:CoolorEdit*
+:CoolorEdit [nom]       Modifier une copie du theme [nom] (par defaut : le
+                        theme utilise). "q" ferme alors le menu.
+
+Dans le menu, "e" modifie une copie du theme choisi. Un theme n'est jamais
+change sur place : vous enregistrez votre version sous un nouveau nom
+("my-glacier" est propose), dans un fichier a vous (|coolor-files|). Un theme
+a vous peut etre enregistre de nouveau sous son propre nom.
+
+L'editeur a deux pages ; <Tab> passe de l'une a l'autre. Chaque changement se
+voit tout de suite sur le code.
+
+COLORS : les 17 roles de la palette (|coolor-roles|), avec leur contraste. Un
+contraste trop faible pour lire est montre en rouge ; pour les couleurs de
+syntaxe, les details disent quelle autre couleur de syntaxe est la plus
+proche, et si elle l'est trop pour les distinguer.
+
+    + -                 plus clair, plus sombre
+    > <                 tourner la teinte (aussi "." et ",")
+    s S                 plus vif, moins vif
+    <CR>                taper une couleur : #rrggbb
+    r                   revenir a la couleur du theme d'origine
+
+GROUPS : les groupes de coloration et les roles qu'ils utilisent
+(|coolor-theme-groups|).
+
+    f F                 role suivant, precedent pour la couleur du texte
+    b B                 role suivant, precedent pour le fond ("NONE" : pas de
+                        fond)
+    1 2 3 4             gras, italique, souligne, ondule, ou non
+    r                   revenir au groupe d'origine
+
+Sur les deux pages :
+
+    w                   enregistrer le theme : tapez son nom. Il est aussi
+                        choisi et enregistre dans le vimrc.
+    /                   filtrer les roles ou les groupes
+    q  <Esc>            revenir a la liste des themes (il vous est demande
+                        s'il faut oublier les changements non enregistres)
+
+Un "*" marque ce qui differe du theme d'origine.
+
+==============================================================================
+4. LES FICHIERS DES THEMES                                      *coolor-files*
+
+Vos themes sont des fichiers dans |g:coolor_dir| (par defaut : ~/.vim/coolor,
+ou ~/vimfiles/coolor sous Windows), un par theme : <nom>.vim. C'est du simple
+Vim script, ecrit par l'editeur et facile a changer a la main : >
+
+    call coolor#theme#define('my-glacier', {
+          \ 'base': 'glacier',
+          \ 'background': 'dark',
+          \ 'palette': {
+          \   'bg':      '#0d1c27',
+          \   'keyword': '#9baef1',
+          \ },
+          \ 'groups': {
+          \   'Comment': {'fg': 'comment', 'bg': 'NONE', 'attr': 'italic,bold'},
+          \ },
+          \ })
+<
+                                                       *coolor#theme#define()*
+coolor#theme#define({name}, {spec}) declare un theme. Les cles de {spec},
+toutes facultatives :
+
+    base        le theme de depart : les couleurs et les groupes que {spec} ne
+                donne pas viennent de lui
+    background  "dark" (sombre) ou "light" (clair)
+    palette     {role: '#rrggbb'} (|coolor-roles|)
+    groups      {groupe: {'fg': role, 'bg': role, 'attr': attributs}}
+                (|coolor-theme-groups|) ; une cle absente garde sa valeur
+
+Apres avoir change un fichier, relancez :Coolor (il lit les fichiers a chaque
+ouverture) ou :colorscheme coolor. Un theme peut aussi se trouver dans votre
+vimrc ou dans un plugin : appelez coolor#theme#define() avant ":colorscheme
+coolor".
+
+==============================================================================
+5. ROLES                                                        *coolor-roles*
+
+    bg          fond du texte
+    bg_alt      ligne du curseur, barres d'etat, menus, plis
+    bg_sel      selection visuelle, barre d'etat courante
+    line        numeros de lignes, bords, "~" apres la fin du tampon
+    fg          le texte, les variables, les operateurs
+    comment     commentaires
+    keyword     mots-cles : if, for, return, function...
+    func        noms de fonctions, dossiers, liens
+    string      textes et caracteres
+    number      nombres, booleens, constantes
+    type        types : int, char, struct...
+    special     caracteres speciaux (\n), commentaires speciaux
+    preproc     preprocesseur : #include, #define, imports
+    accent      recherche, titres, TODO, numero de la ligne courante
+    error       erreurs, fautes d'orthographe, lignes supprimees
+    warning     alertes, recherche incrementale, lignes modifiees
+    ok          messages, questions, lignes ajoutees
+
+Les couleurs de fond des differences sont melangees a partir de bg et de
+error, warning, ok : les roles "diff_add", "diff_change", "diff_delete" et
+"diff_text" peuvent servir dans les groupes aussi.
+
+==============================================================================
+6. LES GROUPES D'UN THEME                                *coolor-theme-groups*
+
+Chaque groupe de coloration prend un role pour son texte ("fg"), un role pour
+son fond ("bg", ou "NONE") et des attributs ("attr" : une liste separee par
+des virgules de bold, italic, underline, undercurl, reverse, ou ""). Les
+groupes sont les groupes standard (|highlight-groups| et |group-name|) :
+Normal, Comment, Constant, String, Statement, Function, Type, PreProc,
+Special, LineNr, CursorLine, StatusLine, Pmenu, Visual, Search, DiffAdd,
+SpellBad et d'autres, et les groupes communs des fichiers (|coolor-colors|) :
+titres, gras et italique, liens. La page GROUPS de l'editeur les liste tous.
+
+Un groupe qui n'est pas dans la liste peut etre ajoute dans le fichier d'un
+theme, par exemple pour un plugin : >
+
+    \ 'groups': {'GitGutterAdd': {'fg': 'ok', 'bg': 'NONE', 'attr': ''}},
+<
+==============================================================================
+7. LE BLOC DU VIMRC                                             *coolor-vimrc*
+
+Le theme que vous choisissez est enregistre dans votre vimrc, dans un bloc a
+lui, ajoute a la fin la premiere fois : >
+
+    " >>> coolor >>> theme chosen with :Coolor (vim-coolor)
+    let g:coolor_theme = 'glacier'
+    let g:coolor_themes = {'json': 'catppuccin-mocha'}
+    silent! colorscheme coolor
+    " <<< coolor <<<
+<
+La ligne g:coolor_themes est la quand un type de fichier a son propre theme
+(|coolor-per-filetype|). vim-coolor ne change que les lignes de ce bloc.
+Supprimez le bloc pour ne plus utiliser les themes au demarrage. Le premier
+changement de chaque session fait d'abord une copie du vimrc :
+<vimrc>.coolor.bak (voir |g:coolor_backup|).
+
+Le bloc marche sans le reste du menu de vim-coolor : ":colorscheme coolor"
+applique le theme du fichier courant. Avec les paquets de Vim (charges apres
+le vimrc), le plugin applique lui-meme le theme a son chargement.
+
+==============================================================================
+8. TERMINAUX                                                *coolor-terminals*
+
+Les couleurs sont exactes dans l'interface graphique et dans les terminaux
+avec 'termguicolors' (couleurs sur 24 bits) : >
+
+    set termguicolors
+<
+Dans les autres terminaux, chaque couleur est remplacee par la plus proche de
+la palette de 256 couleurs (16-255 : les 16 premieres sont changees par
+beaucoup de themes de terminaux). Avec 16 ou 8 couleurs (|t_Co|), c'est la
+plus proche des couleurs ANSI : les themes sont alors plus simples, mais ils
+marchent toujours, par exemple sur un vieil ordinateur ou dans la console de
+Linux.
+
+==============================================================================
+9. FORMATS DE DONNEES                                         *coolor-formats*
+
+Type           Fichiers
+-------------  -------------------------------------------------------------
+json           *.json, *.geojson, *.webmanifest, *.ipynb, *.avsc, *.map
+               (source maps), .prettierrc, .stylelintrc, composer.lock,
+               flake.lock
+jsonl          *.jsonl, *.ndjson (une valeur JSON par ligne)
+jsonc          *.jsonc, tsconfig*.json, jsconfig*.json, .eslintrc,
+               .jshintrc, .babelrc, .swcrc, devcontainer.json
+               (JSON avec des commentaires // et /* */)
+json5          *.json5 (cles sans guillemets, 'textes', nombres
+               hexadecimaux, Infinity, NaN, virgules finales, commentaires)
+yaml           *.yaml, *.yml, yarn.lock, fichiers Unity (*.unity, *.prefab)
+xml            *.xml, *.plist, *.xaml, *.wsdl, *.rss, *.atom, *.opml, *.kml,
+               *.gpx, *.csproj, *.fsproj, *.vbproj, *.props, *.targets,
+               *.pom, *.xib, *.storyboard, *.entitlements, web.config
+xsd, xslt      *.xsd, *.xsl, *.xslt
+svg            *.svg
+html, xhtml    *.html, *.htm, *.xhtml (avec le CSS de <style> et le
+               JavaScript de <script> dans les couleurs de Vim)
+toml           *.toml, Cargo.lock, Pipfile, poetry.lock, uv.lock
+dosini, cfg    *.ini, *.cfg, *.conf...
+editorconfig   .editorconfig
+jproperties    *.properties
+dotenv         .env, .env.*, *.env
+
+Ce qui est colore :
+
+JSON      cles, textes, echappements (un mauvais echappement comme \q est une
+          erreur), nombres, true/false, null, ponctuation ; en JSON, un
+          commentaire et une virgule finale sont des erreurs, pas en JSONC ni
+          en JSON5.
+YAML      cles (aussi entre guillemets, et celles d'un element de liste),
+          valeurs simples, entre guillemets et en bloc (| et >), nombres,
+          booleens (true, yes, on...), null et ~, dates, ancres & et alias *,
+          etiquettes !!str, collections en ligne {a: 1, b: [x, y]},
+          commentaires, --- et ...
+TOML      [tables] et [[tableaux de tables]], cles (aussi a points et celles
+          des tables en ligne), les quatre sortes de textes, nombres (hex,
+          octal, binaire, 1_000, inf, nan), dates et heures, booleens.
+INI       [sections], cles, = ou :, nombres, booleens, valeurs, commentaires
+          ; et #. Dans les fichiers .properties : echappements (\n, \u00e9) et
+          valeurs qui continuent a la ligne suivante avec une barre inverse.
+.env      export, cles, valeurs, "textes" avec leurs ${VARIABLES} et leurs
+          echappements, 'textes litteraux', nombres, booleens, commentaires.
+XML       balises, attributs, valeurs, entites (&amp;), commentaires,
+          <![CDATA[...]]>, <?xml ...?> et <!DOCTYPE ...> ; HTML dans les memes
+          couleurs, avec les attributs sans guillemets, et les noms de
+          balises en majuscules ou minuscules.
+
+Un type de fichier qui inclut l'un de ceux-ci (par exemple "php", qui inclut
+la syntaxe HTML) garde la syntaxe de Vim.
+
+==============================================================================
+10. LANGAGES DE BALISAGE                                       *coolor-markup*
+
+Type         Fichiers
+-----------  ---------------------------------------------------------------
+markdown     *.md, *.markdown
+mdx          *.mdx (Markdown avec import/export, balises JSX et {...})
+rst          *.rst
+asciidoc     *.adoc, *.asciidoc
+tex          *.tex, *.latex (aussi "plaintex")
+org          *.org
+mediawiki    *.wiki, *.mediawiki
+
+Les memes choses ont les memes couleurs dans tous :
+
+  titres                    coolorHeading     # T, T + ===, = T, \section{T}
+  gras, italique, les deux  coolorBold...     **b** *i*, *b* /i/, '''b'''
+  code en ligne, blocs      coolorCode        `c`, ``c``, ~c~, \verb+c+
+  liens : texte, cible      coolorLink, coolorUrl
+  puces des listes          coolorList        - 1. * ::
+  citations                 coolorQuote       > q, blocs de citation
+  mathematiques             coolorMath        $x^2$, \[ \], :math:
+  commentaires              coolorComment     <!-- -->, .., //, %, #
+  directives, macros        coolorDirective   .. note::, #+TITLE, \begin
+  en-tete, attributs        coolorKey, coolorString
+
+et ce qui est propre a chacun : tableaux, notes, listes de taches [x], roles
+:ref:`x`, encadres NOTE:, mots TODO/DONE et priorites d'Org, dates
+<2026-01-01>, modeles {{x}} de MediaWiki, balises HTML dans Markdown...
+
+                                                             *g:coolor_fenced*
+Les blocs de code de Markdown, MDX, rst, AsciiDoc et Org sont dans la couleur
+du code. Pour colorer les langages de votre choix avec leur propre syntaxe,
+listez-les : >
+    let g:coolor_fenced = ['python', 'sh', 'js=javascript', 'json']
+<
+"nom=type" utilise la syntaxe de "type" pour les blocs marques "nom". Chaque
+langage ralentit un peu l'ouverture d'un fichier.
+
+==============================================================================
+11. LES LANGAGES QUE VIM NE CONNAIT PAS                     *coolor-languages*
+
+Vim 8.0 n'a pas de fichier de syntaxe pour beaucoup de langages d'aujourd'hui,
+et il en manque encore aux Vim recents. Pour ceux-la, vim-coolor colore les
+commentaires, les textes (avec leurs echappements et leurs ${interpolations}),
+les nombres, les mots-cles, les types, les constantes, les noms de fonctions,
+et ce qui distingue chaque langage : les #[attributs] et les macros! de Rust,
+les @decorateurs, les $variables, les :atomes, les balises JSX de TSX...
+
+Quand Vim (ou un de vos plugins) a un fichier de syntaxe pour le langage,
+c'est lui qui est utilise et pas celui de vim-coolor : un Vim recent colore
+Rust avec sa propre syntaxe, Vim 8.0 avec celle de vim-coolor.
+
+Code ~
+  typescript (*.ts *.mts *.cts), typescriptreact (*.tsx), rust, kotlin
+  (*.kt *.kts), dart, swift, elm, purescript (*.purs), idris2 (*.idr),
+  agda, lean, nix, hcl (*.hcl *.nomad), terraform (*.tf *.tofu),
+  terraform-vars (*.tfvars), zig, odin, thrift, graphql (*.graphql *.gql),
+  fish, ps1 (*.ps1 *.psm1 *.psd1), elixir (*.ex *.exs), fsharp (*.fs *.fsi
+  *.fsx), rescript (*.res *.resi), reason (*.re *.rei), gdscript (*.gd),
+  gdshader (*.gdshader *.shader), gdresource (*.tscn *.tres), glsl (*.glsl
+  *.vert *.frag...), hlsl (*.hlsl *.compute *.cginc), metal, wgsl, prisma,
+  cypher (*.cypher *.cyp), cqlang (*.cql), dbml, dhall, bicep, cue,
+  jsonnet (*.jsonnet *.libsonnet), rego, sentinel, puppet (*.pp), sbt,
+  meson (meson.build), wat (*.wat *.wast), solution (*.sln), stylus
+  (*.styl).
+
+Modeles : du HTML, avec le code de {{ }}, {% %}, <% %>, @... dedans ~
+  vue, svelte, astro, handlebars (*.hbs), mustache, twig, jinja (*.j2
+  *.jinja *.njk), ejs, blade (*.blade.php), razor (*.razor *.cshtml), aspx,
+  velocity (*.vm), freemarker (*.ftl), epuppet (*.epp) ; pug (*.pug *.jade)
+  et slim, ecrits avec l'indentation.
+
+Autres formats ~
+  csv, tsv          chaque colonne dans sa couleur, pour la suivre des yeux
+  log               dates, niveaux (ERROR WARN INFO DEBUG), exceptions,
+                    adresses, URL, cle=valeur, [threads]
+  http (*.http)     requetes : methode, URL, {{variables}}, en-tetes
+  gitignore         aussi .dockerignore, .helmignore, .npmignore...
+  gitattributes, gomod (go.mod), gosum (go.sum), srt, webvtt (*.vtt),
+  xcconfig
+
+Chaque langage recoit aussi son 'commentstring', utilise par "gc" des plugins
+de commentaires, quand Vim ne lui en donne pas.
+
+==============================================================================
+12. TYPES DE FICHIERS                                          *coolor-detect*
+
+vim-coolor donne leur type aux fichiers des tableaux ci-dessus, avec les noms
+des Vim recents, pour que Vim 8.0 connaisse les fichiers d'aujourd'hui. Il ne
+change jamais ce que Vim a trouve, sauf la ou un vieux Vim se trompe :
+
+  *.rs              Rust, pas Hercules
+  *.ts              TypeScript, pas XML (une traduction Qt <?xml ...> reste
+                    du XML)
+  *.tf              Terraform, pas TinyFugue (un fichier de /commandes reste
+                    tf)
+  *.fs              F#, pas Forth (un fichier de ": mot ;" reste du Forth)
+  *.ex              Elixir, pas Euphoria
+  *.edn             donnees Clojure, pas EDIF
+  *.pp              Puppet, quand le fichier y ressemble, sinon Pascal
+  go.mod, go.sum    les fichiers des modules Go
+  *.cshtml          Razor
+  *.blade.php       Blade
+  *.map             JSON, quand le fichier commence par "{" (source map)
+
+La ou un Vim recent regarde dans le fichier pour choisir (*.fs, *.tf,
+*.ex...), son choix est garde, et g:filetype_fs et g:filetype_euphoria aussi.
+
+D'autres sont choisis d'apres leur contenu : *.lock (JSON, TOML ou YAML),
+*.config (XML ou conf), *.asset (YAML), *.1 a *.9 (pages de manuel).
+
+Les fichiers binaires (.jar .class .wasm .sqlite .bson .msgpack) sont laisses
+tranquilles.
+
+Mettez |g:coolor_detect| a 0 pour garder la detection de Vim.
+
+==============================================================================
+13. COMMANDES                                                *coolor-commands*
+
+:Coolor[!] [nom]        Choisir un theme, pour le type du fichier courant ou,
+                        avec !, pour tous les fichiers (|coolor-themes|).
+:CoolorEdit [nom]       Modifier une copie d'un theme (|coolor-edit|).
+
+==============================================================================
+14. OPTIONS                                                   *coolor-options*
+
+Mettez-les dans votre vimrc. Toutes sont facultatives.
+
+Themes ~
+                                                              *g:coolor_theme*
+g:coolor_theme          Le theme par defaut, pour tous les fichiers. Regle par
+                        :Coolor! et par "A" dans le menu. Defaut : 'ember'
+
+                                                             *g:coolor_themes*
+g:coolor_themes         Les themes de certains types de fichiers : {'json':
+                        'nord'}. Regle par :Coolor et par <CR> dans le menu.
+                        Les autres types utilisent g:coolor_theme. Defaut : {}
+
+                                                             *g:coolor_italic*
+g:coolor_italic         0 : ne jamais utiliser l'italique (les commentaires
+                        sont en italique). Dans un terminal, l'italique n'est
+                        utilise que quand le terminal dit le gerer (|t_ZH| est
+                        regle). Defaut : 1
+
+                                                        *g:coolor_transparent*
+g:coolor_transparent    1 : laisser voir le fond du terminal, sans couleur de
+                        fond pour le texte. L'interface graphique garde le
+                        fond du theme. Defaut : 0
+
+                                                            *g:coolor_accents*
+g:coolor_accents        0 : donner les memes couleurs a tous les genres de
+                        fichiers ; l'element principal (cles, mots-cles,
+                        balises...) garde la couleur du theme. Voir
+                        |coolor-accents|. Defaut : 1
+
+                                                                *g:coolor_dir*
+g:coolor_dir            Le dossier des fichiers de vos themes. Defaut : le
+                        dossier "coolor" du premier dossier de 'runtimepath'
+                        (~/.vim/coolor)
+
+                                                              *g:coolor_vimrc*
+g:coolor_vimrc          Le fichier ou le bloc du vimrc est ecrit. Defaut :
+                        $MYVIMRC, sinon ~/.vimrc (~/_vimrc sous Windows)
+
+                                                             *g:coolor_backup*
+g:coolor_backup         0 : ne pas copier le vimrc dans <vimrc>.coolor.bak
+                        avant le premier changement d'une session. Defaut : 1
+
+Fichiers ~
+                                                             *g:coolor_syntax*
+g:coolor_syntax         1 (defaut) : utiliser la coloration de vim-coolor. 0 :
+                        utiliser seulement les fichiers de syntaxe de Vim. >
+                            let g:coolor_syntax = 0
+<
+                                                             *g:coolor_detect*
+g:coolor_detect         1 (defaut) : donner les types de fichiers de
+                        |coolor-detect|. 0 : laisser les types de fichiers a
+                        Vim. Lu au demarrage de Vim.
+
+                                                               *g:coolor_skip*
+g:coolor_skip           Une liste de types de fichiers laisses entierement a
+                        Vim : pas de coloration. Defaut : [] >
+                            let g:coolor_skip = ['html', 'markdown']
+<
+g:coolor_fenced         Les langages des blocs de code dans les fichiers de
+                        balisage (|g:coolor_fenced|). Defaut : []
+
+Les changements faits avec vim-tuner (|coolor-tuner|) s'appliquent tout de
+suite aux tampons ouverts ; sinon, un changement dans le vimrc s'applique aux
+tampons ouverts ensuite.
+
+==============================================================================
+15. LES COULEURS DES FICHIERS                                  *coolor-colors*
+
+Chaque format a ses propres groupes (|coolor-groups|), lies a des groupes
+communs, eux-memes lies aux groupes standard :
+
+  Groupe commun    Groupe standard  Utilise pour
+  ---------------  ---------------  -------------------------------------
+  coolorKey        Function         cles de JSON, YAML, TOML, INI, .env
+  coolorString     String           textes et valeurs
+  coolorText       String           blocs YAML | >, CDATA de XML
+  coolorEscape     SpecialChar      \n \u00e9, &amp;
+  coolorNumber     Number           nombres
+  coolorBoolean    Boolean          true false yes no on off
+  coolorNull       Constant         null ~
+  coolorDate       Constant         dates et heures
+  coolorPunct      Delimiter        { } [ ] , : = < > -
+  coolorComment    Comment          commentaires
+  coolorTodo       Todo             TODO FIXME XXX NOTE HACK (commentaires)
+  coolorError      Error            ce qui est incorrect
+  coolorSection    Title            [sections] d'INI et de TOML
+  coolorTag        Statement        noms des balises
+  coolorAttr       Type             attributs
+  coolorDirective  PreProc          <?xml?> <!DOCTYPE>, etiquettes YAML,
+                                    ---, decorateurs, macros, directives
+  coolorAnchor     Special          ancres & et alias * de YAML
+  coolorKeyword    Statement        mots-cles du code, export dans .env
+  coolorVariable   Special          ${VARIABLES}, $variables
+  coolorType       Type             types du code
+  coolorFunction   Function         noms de fonctions
+  coolorConstant   Constant         constantes du code : true, None, nil
+  coolorHeading    Title            titres
+  coolorBold       (gras)           **gras**
+  coolorItalic     (italique)       *italic*
+  coolorBoldItalic (gras, italique) ***les deux***
+  coolorUnderline  (souligne)       texte souligne
+  coolorLink       Underlined       texte des liens
+  coolorUrl        Comment          cibles des liens, URL
+  coolorCode       String           code en ligne, blocs de code
+  coolorList       Statement        puces des listes
+  coolorQuote      Comment          citations
+  coolorMath       Special          mathematiques
+
+                                                              *coolor-accents*
+Chaque genre de fichier a son propre style. Avec les themes de vim-coolor,
+l'element principal d'un fichier prend la couleur que les editeurs donnent a
+son genre : celle de son icone dans nvim-web-devicons (environ 700 extensions
+et noms de fichiers), sinon celle de son langage sur GitHub (environ 1000
+langages). Un genre sans couleur, ou gris (.rst, .ini, .log, unites systemd),
+recoit une teinte a lui, d'apres le nom de son type :
+
+  Fichier            Element principal     Couleur
+  -----------------  --------------------  ----------------
+  .json              cles                  jaune
+  .yaml              cles                  rouge
+  .toml              cles et [tables]      brun
+  .tfstate .tf       cles                  violet
+  .c                 mots-cles             bleu
+  .py                mots-cles             or
+  .erb               <% %>                 rouge sombre
+  .html              noms des balises      rouge orange
+
+Un type de fichier qui a son propre theme (|coolor-per-filetype|) a les
+couleurs de ce theme a la place.
+
+Seule la teinte est gardee : la couleur est celle du theme pour cette teinte
+quand il y en a une (le jaune de Gruvbox pour JSON), sinon une couleur de
+cette teinte aussi claire et aussi vive que le theme. Elle reste lisible sur
+le fond, et distincte des textes, des nombres et des commentaires. Deux types
+de fichiers ne se ressemblent jamais, meme quand les editeurs leur donnent la
+meme couleur (JSON et JavaScript, Ruby et ERB). L'element principal est trouve
+dans la syntaxe du tampon, celle de Vim ou de vim-coolor : cles, sections,
+titres, balises ou mots-cles, sinon les delimiteurs d'un modele. L'aide,
+quickfix et les terminaux gardent les couleurs du theme.
+
+Un fichier d'un genre a part, colore comme un autre type (terraform.tfstate
+est du JSON, docker-compose.yml du YAML, Cargo.toml du TOML), a des groupes a
+lui, lies aux groupes de son format : coolorJsonKeyTfstate est lie a
+coolorJsonKey. Un fichier JSON et un fichier tfstate gardent leurs couleurs
+cote a cote. Les autres groupes sont partages par toutes les fenetres (c'est
+ainsi que Vim fonctionne) : deux fenetres de meme syntaxe montrent le style de
+la derniere ou vous etes entre.
+
+Il faut 256 couleurs ou plus. |g:coolor_accents| le coupe.
+
+Avec les themes de vim-coolor, les titres, le gras, l'italique et les liens
+ont les couleurs du theme (|coolor-theme-groups|). Pour changer une couleur
+dans tous les formats, changez un groupe commun ; dans un seul format, changez
+son groupe. Passez par une autocommande, pour que le changement survive a un
+changement de theme : >
+
+    augroup my_coolor
+      autocmd!
+      " Les cles en jaune partout
+      autocmd ColorScheme * highlight coolorKey ctermfg=178 guifg=#d7af00
+      " Les booleens de YAML seulement, comme des mots-cles
+      autocmd ColorScheme * highlight link coolorYamlBoolean Keyword
+    augroup END
+<
+Mettez ces lignes avant la ligne ":colorscheme" de votre vimrc.
+
+==============================================================================
+16. LES GROUPES DE CHAQUE FORMAT                               *coolor-groups*
+
+Chacun est lie au groupe commun ecrit apres lui.
+
+JSON, JSONC, JSON5 ~
+  coolorJsonKey Key, coolorJsonString String, coolorJsonEscape Escape,
+  coolorJsonBadEscape Error, coolorJsonNumber Number, coolorJsonBoolean
+  Boolean, coolorJsonNull Null, coolorJsonPunct Punct, coolorJsonComment
+  Comment, coolorJsonCommentError Error, coolorJsonTrailingComma Error.
+
+YAML ~
+  coolorYamlKey Key, coolorYamlFlowKey Key, coolorYamlPlain String,
+  coolorYamlFlowPlain String, coolorYamlString String, coolorYamlEscape
+  Escape, coolorYamlBlock Text, coolorYamlBlockHeader Punct,
+  coolorYamlNumber Number, coolorYamlBoolean Boolean, coolorYamlNull Null,
+  coolorYamlDate Date, coolorYamlAnchor Anchor, coolorYamlMerge Anchor,
+  coolorYamlTag Directive, coolorYamlDocument Directive,
+  coolorYamlDirective Directive, coolorYamlPunct Punct, coolorYamlComment
+  Comment.
+
+TOML ~
+  coolorTomlTable Section, coolorTomlKey Key, coolorTomlString String,
+  coolorTomlEscape Escape, coolorTomlBadEscape Error, coolorTomlNumber
+  Number, coolorTomlBoolean Boolean, coolorTomlDate Date, coolorTomlPunct
+  Punct, coolorTomlComment Comment.
+
+INI, .cfg, .editorconfig, .properties ~
+  coolorIniSection Section, coolorIniKey Key, coolorIniDelim Punct,
+  coolorIniValue String, coolorIniEscape Escape, coolorIniNumber Number,
+  coolorIniBoolean Boolean, coolorIniComment Comment.
+
+.env ~
+  coolorEnvExport Keyword, coolorEnvKey Key, coolorEnvExportedKey Key,
+  coolorEnvDelim Punct, coolorEnvValue String, coolorEnvString String,
+  coolorEnvEscape Escape, coolorEnvVar Variable, coolorEnvNumber Number,
+  coolorEnvBoolean Boolean, coolorEnvComment Comment.
+
+XML, SVG, HTML, XHTML ~
+  coolorXmlTagDelim Punct, coolorXmlTagName Tag, coolorXmlAttr Attr,
+  coolorXmlEqual Punct, coolorXmlValue String, coolorXmlEntity Escape,
+  coolorXmlComment Comment, coolorXmlCdata Text, coolorXmlDirective
+  Directive.
+
+Balisage ~
+  Les groupes commencent par coolorMd (Markdown), coolorMdx, coolorRst,
+  coolorAdoc (AsciiDoc), coolorTex, coolorOrg et coolorWiki (MediaWiki) :
+  coolorMdHeading Heading, coolorRstBold Bold, coolorOrgLinkUrl Url...
+
+Code ~
+  coolorCodeKeyword Keyword, coolorCodeType Type, coolorCodeConstant
+  Constant, coolorCodeConst Constant, coolorCodeNumber Number,
+  coolorCodeString String, coolorCodeEscape Escape, coolorCodeInterp
+  Variable, coolorCodeVar Variable, coolorCodeComment Comment,
+  coolorCodeFunction Function, coolorCodeFunc Function, coolorCodePre
+  Directive, coolorCodeKey Key, coolorCodeSection Section, coolorCodePunct
+  Punct.
+
+Modeles ~
+  coolorTplDelim Directive, coolorTplComment Comment, coolorTplString
+  String, coolorTplNumber Number, coolorTplKeyword Keyword, coolorTplConst
+  Constant, coolorTplVar Variable, coolorTplFunc Function ; en Pug et Slim
+  aussi coolorTplTag Tag, coolorTplClass Attr, coolorTplAttr Attr,
+  coolorTplCode Directive, coolorTplInterp Variable.
+
+Autres formats ~
+  coolorSpKey Key, coolorSpString String, coolorSpNumber Number,
+  coolorSpDate Date, coolorSpComment Comment, coolorSpKeyword Keyword,
+  coolorSpConst Constant, coolorSpVar Variable, coolorSpUrl Url,
+  coolorSpError Error, coolorSpWarn Todo, coolorSpInfo Function,
+  coolorSpDebug Comment, coolorSpHeading Heading ; les colonnes de CSV :
+  coolorSpCol0 a coolorSpCol5.
+
+==============================================================================
+17. VIM-TUNER                                                   *coolor-tuner*
+
+vim-coolor n'a pas besoin de vim-tuner
+(https://github.com/Alexiisgrd/vim-tuner), mais il lui declare ses options :
+dans :Tuner, "vim-coolor" liste g:coolor_theme (avec les noms de tous les
+themes, les votres compris), g:coolor_italic, g:coolor_transparent et les
+options des fichiers.
+
+<CR> sur g:coolor_theme liste les themes : <CR> en applique un et reste dans
+la liste, avec le code derriere dans ses nouvelles couleurs, pour essayer le
+suivant. Un theme choisi la est enregistre par vim-coolor dans son propre bloc
+du vimrc, pas dans celui de vim-tuner. Il faut pour cela un vim-tuner de
+decembre 2026 ou plus recent (les cles "save" et "on_change") ; les versions
+plus anciennes montrent les options mais les enregistrent dans leur propre
+bloc.
+
+Un changement des options des fichiers s'applique tout de suite aux tampons
+ouverts, et peut etre enregistre dans le vimrc.
+
+==============================================================================
+18. GROUPES DE COLORATION DU MENU                                *coolor-menu*
+
+Le menu lui-meme utilise ces groupes, lies par defaut a des groupes du theme :
+
+  CoolorMenuBorder      la boite                         (defaut : LineNr)
+  CoolorMenuTitle       le titre                         (defaut : Title)
+  CoolorMenuLevel       le nom de la page                (defaut : Search)
+  CoolorMenuFilter      le filtre                        (defaut : Question)
+  CoolorMenuSelected    la ligne choisie                 (defaut : Visual)
+  CoolorMenuDetail      les details                      (defaut : Comment)
+  CoolorMenuMessage     messages et questions            (defaut : WarningMsg)
+  CoolorMenuHint        rappels des touches              (defaut : Comment)
+  CoolorMenuMark        les marques "=" et "*"           (defaut : Title)
+  CoolorMenuWarn        un contraste trop faible         (defaut : ErrorMsg)
+  CoolorMenuDim         dark/light, mine                 (defaut : Comment)
+
+==============================================================================
+19. VENIR DE VIM-SWATCH                                        *coolor-swatch*
+
+Les themes etaient d'abord un plugin a part, vim-swatch. Ils font maintenant
+partie de vim-coolor :
+
+  vim-swatch                     vim-coolor
+  -----------------------------  -----------------------------
+  :Swatch, :SwatchEdit           :Coolor, :CoolorEdit
+  <Plug>(swatch)                 <Plug>(coolor)
+  :colorscheme swatch            :colorscheme coolor
+  g:swatch_theme, g:swatch_...   g:coolor_theme, g:coolor_...
+  ~/.vim/swatch                  ~/.vim/coolor
+  swatch#define()                coolor#theme#define()
+
+Les options g:swatch_ marchent toujours quand les g:coolor_ ne sont pas
+reglees. Le premier theme que vous choisissez avec :Coolor remplace le bloc
+vimrc de vim-swatch par celui de vim-coolor. Pour garder vos propres themes,
+deplacez les fichiers de ~/.vim/swatch dans ~/.vim/coolor et remplacez-y
+"swatch#define(" par "coolor#theme#define(". Enlevez ensuite vim-swatch : les
+deux plugins ne doivent pas etre charges ensemble.
+
+ vim:tw=78:ts=8:ft=help:norl:

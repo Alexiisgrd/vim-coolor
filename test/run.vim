@@ -410,6 +410,29 @@ function! Test_options() abort
   call assert_equal('', coolor#refresh())
 endfunction
 
+" The French texts: README.fr.md, the help (same tags as in English), and the
+" descriptions of the options shown by vim-tuner.
+function! Test_french() abort
+  let tags = {}
+  for ext in ['txt', 'frx']
+    let tags[ext] = []
+    let file = glob(s:root . '/doc/*.' . ext)
+    for line in readfile(file)
+      call assert_true(strdisplaywidth(line) <= 80, file . ': ' . line)
+      call assert_notmatch('[^\x01-\x7e]', line, file)
+      call substitute(line, '\%(^\|\s\)\*\zs[^* \t|]\+\ze\*\%(\s\|$\)', '\=add(tags[ext], submatch(0))', 'g')
+    endfor
+  endfor
+  call assert_equal(uniq(sort(tags.txt)), uniq(sort(tags.frx)))
+  call assert_true(filereadable(s:root . '/README.fr.md'))
+  for spec in values(get(g:, 'tuner_registry', {}))
+    for item in [spec] + get(spec, 'options', [])
+      call assert_true(get(item, 'description_fr', '') !=# '', string(item))
+      call assert_notmatch('[^\x01-\x7e]', get(item, 'description_fr', ''))
+    endfor
+  endfor
+endfunction
+
 function! Test_ascii_links() abort
   " Every format group is linked to a common group.
   for ft in coolor#syntax#filetypes()
@@ -869,7 +892,7 @@ endfunction
 
 let s:tests = ['Test_json', 'Test_yaml', 'Test_toml_ini_env', 'Test_xml_html', 'Test_markup',
       \ 'Test_code', 'Test_templates', 'Test_special', 'Test_fallback', 'Test_detect',
-      \ 'Test_detect_languages', 'Test_commentstring', 'Test_options', 'Test_ascii_links']
+      \ 'Test_detect_languages', 'Test_commentstring', 'Test_options', 'Test_french', 'Test_ascii_links']
       \ + ['Test_theme_color', 'Test_theme_readability', 'Test_theme_classics', 'Test_accents', 'Test_theme_engine', 'Test_theme_colorscheme', 'Test_theme_user_theme', 'Test_theme_vimrc', 'Test_theme_commands', 'Test_theme_interactive', 'Test_theme_from_swatch']
 if $COOLOR_TESTS !=# ''
   let s:tests = split($COOLOR_TESTS)

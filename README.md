@@ -1,5 +1,7 @@
 # vim-coolor
 
+English | [French](README.fr.md)
+
 **The best-known color themes** (Tokyo Night, Catppuccin, Gruvbox, Dracula,
 Nord...) and **30 original ones**, with a live preview and an editor to make
 your own, and **one coloring** for data, markup and code files. For every Vim
