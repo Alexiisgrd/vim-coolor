@@ -2,8 +2,8 @@
 
 **The best-known color themes** (Tokyo Night, Catppuccin, Gruvbox, Dracula,
 Nord...) and **30 original ones**, with a live preview and an editor to make
-your own, **one coloring** for data, markup and code files, and **brackets,
-quotes and tags closed as you type**. For every Vim from 8.0 on.
+your own, and **one coloring** for data, markup and code files. For every Vim
+from 8.0 on.
 
 ![choosing a theme](assets/themes.gif)
 
@@ -30,12 +30,6 @@ quotes and tags closed as you type**. For every Vim from 8.0 on.
   knows none of them. Where Vim has a syntax file, it is used; where it has
   none, vim-coolor colors the language itself. Files get the right file type
   (`.rs` is Rust, not Hercules; `.ts` is TypeScript, not XML).
-- **Brackets and quotes closed**: `(` `[` `{` `"` `'` insert the pair, the
-  closing one is stepped over, `<BS>` deletes an empty pair, and `<CR>`
-  between `{}` opens an indented line. An apostrophe stays an apostrophe.
-- **Tags closed** in XML, HTML, SVG and the HTML templates (Vue, Jinja,
-  Handlebars...): `<item>` adds `</item>`, and `</` completes the closing
-  tag of the open element.
 - **Works with every color scheme**: the colors of the files come from the
   standard groups (`String`, `Number`, `Function`...).
 - **Works with [vim-tuner](https://github.com/Alexiisgrd/vim-tuner)**: the
@@ -128,10 +122,6 @@ With the color schemes that come with Vim (here `desert` and `morning`):
 
 ![desert and morning](assets/schemes.png)
 
-Brackets, quotes and tags closed as you type:
-
-![brackets and tags](assets/demo.gif)
-
 ## Languages
 
 | Family | File types |
@@ -218,7 +208,7 @@ have them already).
 
 ## Usage
 
-Open a file: it is colored, and brackets and tags close as you type.
+Open a file: it is colored.
 
 | Command | Action |
 | --- | --- |
@@ -226,7 +216,6 @@ Open a file: it is colored, and brackets and tags close as you type.
 | `:Coolor glacier` | use a theme for the file type of the current file (`<Tab>` completes the names) |
 | `:Coolor! glacier` | make it the default theme, for every file |
 | `:CoolorEdit` | edit a copy of the theme in use |
-| `:CoolorToggle` | turn the closing of brackets and tags off or on in the buffer |
 
 By default, every file uses the default theme with the style of its kind of
 file. A theme chosen in a file is for its file type only: choose Catppuccin
@@ -255,25 +244,13 @@ silent! colorscheme coolor
 | `i` `t` | italic comments, transparent background |
 | `q` | close and put the previous colors back |
 
-| Key, in insert mode | Action |
-| --- | --- |
-| `(` `[` `{` | insert the pair (not before a word) |
-| `)` `]` `}` | step over the closing character |
-| `"` `'` | insert the pair, or step over the closing quote |
-| `<BS>` | in an empty pair, delete both |
-| `<CR>` | between `{}` `[]` `()` or `<a></a>`, open a line between them |
-| `>` | XML, HTML, templates: close the tag, `<a>` becomes `<a></a>` |
-| `</` | XML, HTML, templates: complete the closing tag of the open element |
-
 ## Configuration
 
 ```vim
 let g:coolor_italic = 0          " no italic comments
 let g:coolor_transparent = 1     " the background of the terminal shows
 let g:coolor_accents = 0         " the same colors for every kind of file
-let g:coolor_syntax = 0          " keep Vim's syntax files, only close pairs and tags
-let g:coolor_pairs = 0           " do not close brackets and quotes
-let g:coolor_tags = 0            " do not close tags
+let g:coolor_syntax = 0          " keep Vim's syntax files
 let g:coolor_detect = 0          " leave the detection of file types to Vim
 let g:coolor_skip = ['html']     " file types left entirely to Vim
 let g:coolor_fenced = ['python', 'sh']  " code blocks of Markdown in their colors
@@ -297,6 +274,13 @@ in `:Tuner vim-coolor`, and a change applies at once:
 
 ![vim-tuner](assets/tuner.png)
 
+## Brackets and tags
+
+vim-coolor also closed brackets, quotes and tags as you type. This is now a
+plugin of its own,
+[vim-pair-pressure](https://github.com/Alexiisgrd/vim-pair-pressure): your
+settings `g:coolor_pairs` and `g:coolor_tags` still work with it.
+
 ## Coming from vim-swatch
 
 The themes were first a plugin of their own, vim-swatch, now part of
@@ -314,9 +298,8 @@ test/run.sh /path/to/vim    # with another Vim, e.g. a Vim 8.0.0000 build
 ```
 
 The tests check the themes (readability of every theme, the menu, the
-editor, the vimrc block), the colors of each format and language, the
-detection of the file types, and the closing of brackets, quotes and tags,
-typed in insert mode.
+editor, the vimrc block), the colors of each format and language, and the
+detection of the file types.
 
 ## License
 

@@ -1,5 +1,4 @@
-" coolor.vim - color themes, one coloring for data, markup and code, and
-" brackets, quotes and tags closed as you type.
+" coolor.vim - color themes, and one coloring for data, markup and code
 " Run :Coolor to choose a theme, e to edit a copy of it.
 " Requires: Vim 8.0 or later.
 " License:  MIT (see LICENSE)
@@ -12,7 +11,6 @@ let g:loaded_coolor = 1
 let s:save_cpo = &cpo
 set cpo&vim
 
-command! -bar CoolorToggle call coolor#toggle()
 command! -bang -nargs=? -complete=customlist,s:complete Coolor
       \ call coolor#theme#open(<q-args>, 0, <bang>0)
 command! -nargs=? -complete=customlist,s:complete CoolorEdit
@@ -57,7 +55,7 @@ if !exists('g:tuner_registry')
   let g:tuner_registry = {}
 endif
 let g:tuner_registry['vim-coolor'] = {
-      \ 'description': 'Color themes (:Coolor), one coloring for data, markup and code, closes brackets and tags.',
+      \ 'description': 'Color themes (:Coolor), one coloring for data, markup and code.',
       \ 'options': [
       \   {'name': 'coolor_theme', 'type': 'choice', 'choices': 'coolor#theme#names',
       \    'default': 'ember', 'save': 0, 'on_change': 'coolor#theme#tuner_changed', 'preview': 1,
@@ -72,10 +70,6 @@ let g:tuner_registry['vim-coolor'] = {
       \    'description': 'Each kind of file has its own style: JSON keys yellow, C keywords blue...'},
       \   {'name': 'coolor_syntax', 'type': 'bool', 'default': 1, 'on_change': 'coolor#refresh',
       \    'description': 'Use the common colors of vim-coolor (0: the syntax files of Vim).'},
-      \   {'name': 'coolor_pairs', 'type': 'bool', 'default': 1, 'on_change': 'coolor#refresh',
-      \    'description': 'Close ( [ { " '' as you type, step over the closing one.'},
-      \   {'name': 'coolor_tags', 'type': 'bool', 'default': 1, 'on_change': 'coolor#refresh',
-      \    'description': 'XML/HTML/SVG and templates: > adds the closing tag, </ completes it.'},
       \   {'name': 'coolor_detect', 'type': 'bool', 'default': 1,
       \    'description': 'Give the files of today their file type: .ts, .rs, .vue, .tf... (when Vim starts).'},
       \   {'name': 'coolor_skip', 'type': 'expr', 'default': [], 'on_change': 'coolor#refresh',

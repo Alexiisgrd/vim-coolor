@@ -387,81 +387,16 @@ function! Test_commentstring() abort
   endfor
 endfunction
 
-function! s:type(ft, keys) abort
-  enew!
-  execute 'setfiletype' a:ft
-  call feedkeys('i' . a:keys . "\<Esc>", 'xt')
-  return getline(1, '$')
-endfunction
-
-function! Test_pairs() abort
-  call assert_equal(['{"a": [1, 2], "b": "x"}'], s:type('json', '{"a": [1, 2], "b": "x"}'))
-  call assert_equal(['{', "\t\"k\": 1", '}'], s:type('json', "{\<CR>\"k\": 1"))
-  call assert_equal([''], s:type('json', "{\<BS>"))
-  call assert_equal(['["x"]'], s:type('json', '["x"]'))
-  call assert_equal(['a: don''t'], s:type('yaml', 'a: don''t'))
-  call assert_equal(['key = (word)'], s:type('toml', 'key = (word'))
-  " Not before a word.
-  enew!
-  setfiletype json
-  call setline(1, 'word')
-  call feedkeys("0i(\<Esc>", 'xt')
-  call assert_equal('(word', getline(1))
-endfunction
-
-function! Test_tags() abort
-  call assert_equal(['<root a="1"></root>'], s:type('xml', '<root a="1">'))
-  call assert_equal(['<root>', "\t<item/>", '</root>'], s:type('xml', "<root>\<CR><item/>"))
-  call assert_equal(['<a><b>t</b></a>'], s:type('xml', '<a><b>t</'))
-  call assert_equal(['<p>Hi<br>there</p>'], s:type('html', '<p>Hi<br>there</'))
-  call assert_equal(['<script>if (a<b && c>d) {}</script>'],
-          \ s:type('html', '<script>if (a<b && c>d) {'))
-  call assert_equal(['<a x=">"'], s:type('xml', '<a x=">'))
-  call assert_equal(['<!-- <b> -->'], s:type('xml', '<!-- <b> -->'))
-  " "</" completes the innermost open tag, over several lines.
-  call s:buffer('xml', ['<root>', '  <list>', '    <item>x</item>', '  '])
-  setlocal shiftwidth=2 expandtab
-  call feedkeys("GA</\<Esc>", 'xt')
-  call assert_equal('  </list>', getline(4))
-  call setline(4, '      ')
-  call feedkeys("GA</\<Esc>", 'xt')
-  call assert_equal('  </list>', getline(4))
-  " The templates are HTML: their tags close too.
-  call assert_equal(['<p>Hi<br>{{ name }}</p>'], s:type('vue', '<p>Hi<br>{{ name }}</'))
-  call assert_equal(['<li class="{{c}}"></li>'], s:type('handlebars', '<li class="{{c}}">'))
-  " An existing closing tag is not doubled.
-  call s:buffer('html', ['<b></b>'])
-  call feedkeys("03li</\<Esc>", 'xt')
-  call assert_equal('<b></b>', getline(1))
-endfunction
-
 function! Test_options() abort
-  " :CoolorToggle in a buffer.
-  call s:type('json', '')
-  call assert_equal(1, b:coolor_on)
-  CoolorToggle
-  call assert_equal(0, b:coolor_on)
-  call feedkeys("i{\<Esc>", 'xt')
-  call assert_equal('{', getline(1))
-  CoolorToggle
-  call assert_equal(1, b:coolor_on)
-  " g:coolor_pairs = 0: only the tags.
-  let g:coolor_pairs = 0
-  call assert_equal(['{<a></a>'], s:type('xml', '{<a>'))
-  let g:coolor_tags = 0
-  call assert_equal(['<a>'], s:type('xml', '<a>'))
-  unlet g:coolor_pairs g:coolor_tags
-  " g:coolor_skip: Vim's own syntax file and no mappings.
+  " g:coolor_skip: Vim's own syntax file.
   let g:coolor_skip = ['json']
   call s:buffer('json', ['{"a": 1}'])
   call assert_notmatch('^coolor', s:at(1, '"a"'))
-  call assert_equal([], get(b:, 'coolor_maps', []))
   unlet g:coolor_skip
-  " g:coolor_syntax = 0: Vim's syntax files, mappings kept.
+  " g:coolor_syntax = 0: Vim's syntax files.
   let g:coolor_syntax = 0
   call s:buffer('yaml', ['a: 1'])
   call assert_notmatch('^coolor', s:at(1, 'a'))
-  call assert_true(len(b:coolor_maps) > 0)
   unlet g:coolor_syntax
   " The links come back after a color scheme with ":highlight clear".
   highlight clear
@@ -470,7 +405,7 @@ function! Test_options() abort
   " vim-tuner sees the options.
   let reg = g:tuner_registry['vim-coolor']
   call assert_equal(['coolor_theme', 'coolor_italic', 'coolor_transparent', 'coolor_accents',
-        \ 'coolor_syntax', 'coolor_pairs', 'coolor_tags', 'coolor_detect', 'coolor_skip', 'coolor_fenced'],
+        \ 'coolor_syntax', 'coolor_detect', 'coolor_skip', 'coolor_fenced'],
         \ map(copy(reg.options), 'v:val.name'))
   call assert_equal('', coolor#refresh())
 endfunction
@@ -934,7 +869,7 @@ endfunction
 
 let s:tests = ['Test_json', 'Test_yaml', 'Test_toml_ini_env', 'Test_xml_html', 'Test_markup',
       \ 'Test_code', 'Test_templates', 'Test_special', 'Test_fallback', 'Test_detect',
-      \ 'Test_detect_languages', 'Test_commentstring', 'Test_pairs', 'Test_tags', 'Test_options', 'Test_ascii_links']
+      \ 'Test_detect_languages', 'Test_commentstring', 'Test_options', 'Test_ascii_links']
       \ + ['Test_theme_color', 'Test_theme_readability', 'Test_theme_classics', 'Test_accents', 'Test_theme_engine', 'Test_theme_colorscheme', 'Test_theme_user_theme', 'Test_theme_vimrc', 'Test_theme_commands', 'Test_theme_interactive', 'Test_theme_from_swatch']
 if $COOLOR_TESTS !=# ''
   let s:tests = split($COOLOR_TESTS)

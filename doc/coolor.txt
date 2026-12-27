@@ -1,7 +1,5 @@
 *coolor.txt*  Color themes, one coloring for data, markup and code.
 
-Brackets, quotes and tags closed as you type.
-
 Author:  Alexiisgrd
 License: MIT
 Requires: Vim 8.0 or later.
@@ -21,21 +19,18 @@ CONTENTS                                                     *coolor-contents*
    10. Markup languages ......................... |coolor-markup|
    11. Languages Vim does not know .............. |coolor-languages|
    12. File types ............................... |coolor-detect|
-   13. Closing brackets and quotes .............. |coolor-pairs|
-   14. Closing tags ............................. |coolor-tags|
-   15. Commands ................................. |coolor-commands|
-   16. Options .................................. |coolor-options|
-   17. Colors of the files ...................... |coolor-colors|
-   18. Groups of each format .................... |coolor-groups|
-   19. vim-tuner ................................ |coolor-tuner|
-   20. Highlight groups of the menu ............. |coolor-menu|
-   21. Coming from vim-swatch ................... |coolor-swatch|
+   13. Commands ................................. |coolor-commands|
+   14. Options .................................. |coolor-options|
+   15. Colors of the files ...................... |coolor-colors|
+   16. Groups of each format .................... |coolor-groups|
+   17. vim-tuner ................................ |coolor-tuner|
+   18. Highlight groups of the menu ............. |coolor-menu|
+   19. Coming from vim-swatch ................... |coolor-swatch|
 
 ==============================================================================
 1. INTRODUCTION                                                 *coolor-intro*
 
-vim-coolor gives Vim its colors, and makes the files you edit easy to read
-and to write:
+vim-coolor gives Vim its colors, and makes the files you edit easy to read:
 
 - the best-known color themes (Tokyo Night, Catppuccin, Gruvbox, Dracula,
   Nord, One Dark, Monokai, Solarized, Rose Pine, Kanagawa and Everforest),
@@ -54,11 +49,10 @@ and to write:
   syntax file for Rust, TypeScript, Kotlin, Vue, Terraform, CSV, logs...
   (Vim 8.0 knows none of them), vim-coolor colors them itself
   (|coolor-languages|), and the files get the right file type
-  (|coolor-detect|);
-- brackets and quotes closed as you type: ( [ { " ' (|coolor-pairs|);
-- in XML, HTML, SVG and the HTML templates, tags closed as you type: <name>
-  adds </name>, and "</" completes the closing tag of the open element
-  (|coolor-tags|).
+  (|coolor-detect|).
+
+To close brackets, quotes and tags as you type, which vim-coolor did before,
+see vim-pair-pressure: https://github.com/Alexiisgrd/vim-pair-pressure
 
 The coloring of the files works with every color scheme: its colors come
 from the standard groups (String, Number, Function...) that every scheme
@@ -454,64 +448,14 @@ Binary files (.jar .class .wasm .sqlite .bson .msgpack) are left alone.
 Set |g:coolor_detect| to 0 to keep the detection of Vim.
 
 ==============================================================================
-13. CLOSING BRACKETS AND QUOTES                                 *coolor-pairs*
-
-In insert mode, in the buffers of the data formats (|coolor-formats|):
-
-  (  [  {    insert the pair: (|) -- not before a word, so that "(" typed
-             before "word" gives "(word".
-  )  ]  }    step over the closing character when it is the next one.
-  "  '       insert the pair, or step over the closing quote. A single
-             quote after a letter is an apostrophe: "don't" stays as it is.
-  <BS>       between an empty pair, delete both: ( | ) -> |.
-  <CR>       between {} [] () or between <tag> and </tag>, open an empty
-             line between them, indented:
-               {|}   ->   {
-                            |
-                          }
-             When the completion menu is shown, <CR> accepts the item.
-             When the buffer already has its own <CR> mapping, vim-coolor
-             leaves it alone.
-
-The cursor moves with |i_CTRL-G_U|, so undo and "." work as usual.
-Set |g:coolor_pairs| to 0 to keep only the tags.
-
-==============================================================================
-14. CLOSING TAGS                                                 *coolor-tags*
-
-In XML, SVG, HTML and XHTML buffers, and in the templates made of HTML (Vue,
-Svelte, Astro, Handlebars, Twig, Jinja, EJS, Blade, Razor...):
-
-  >          at the end of an opening tag, add the closing tag after the
-             cursor: <item id="1">|</item>. Not for:
-             - a tag that closes itself: <br/>;
-             - the void elements of HTML: <br>, <img>, <input>, <meta>...;
-             - a ">" in a value: <a title="1 > 0">;
-             - comments, <![CDATA[...]]>, <?...?>, <!DOCTYPE ...>, CSS and
-               JavaScript;
-             - a tag already closed right after the cursor.
-  </         complete the closing tag of the innermost open element:
-               <list>
-                 <item>x</item>
-                 </|      ->      </list>|
-             Alone on its line, the closing tag is indented again by the
-             indent script of the file type. Typed just before a closing tag
-             that is already there, it steps over it.
-
-Set |g:coolor_tags| to 0 to keep only brackets and quotes.
-
-==============================================================================
-15. COMMANDS                                                *coolor-commands*
+13. COMMANDS                                                *coolor-commands*
 
 :Coolor[!] [name]   Choose a theme, for the file type of the current file, or
                     with ! for every file (|coolor-themes|).
 :CoolorEdit [name]  Edit a copy of a theme (|coolor-edit|).
-                                                              *:CoolorToggle*
-:CoolorToggle       Turn closing brackets, quotes and tags off, or on again,
-                    in the current buffer. The colors stay.
 
 ==============================================================================
-16. OPTIONS                                                  *coolor-options*
+14. OPTIONS                                                  *coolor-options*
 
 Put them in your vimrc. All are optional.
 
@@ -557,24 +501,16 @@ g:coolor_backup         Set to 0 to not copy the vimrc to <vimrc>.coolor.bak
 Files ~
                                                              *g:coolor_syntax*
 g:coolor_syntax         1 (default): use the coloring of vim-coolor.
-                        0: use the syntax files of Vim only; closing
-                        brackets and tags still work. >
+                        0: use the syntax files of Vim only. >
                             let g:coolor_syntax = 0
 <
-                                                              *g:coolor_pairs*
-g:coolor_pairs          1 (default): close brackets and quotes. 0: do not.
-
-                                                               *g:coolor_tags*
-g:coolor_tags           1 (default): close tags in XML, HTML, SVG and the
-                        templates. 0: do not.
-
                                                              *g:coolor_detect*
 g:coolor_detect         1 (default): set the file types of |coolor-detect|.
                         0: leave file types to Vim. Read when Vim starts.
 
                                                                *g:coolor_skip*
 g:coolor_skip           A list of file types left entirely to Vim: no
-                        coloring and nothing closed. Default: [] >
+                        coloring. Default: [] >
                             let g:coolor_skip = ['html', 'markdown']
 <
 g:coolor_fenced         The languages of code blocks in markup files
@@ -584,7 +520,7 @@ The changes made with vim-tuner (|coolor-tuner|) apply to the open buffers at
 once; otherwise, a change in the vimrc applies to the buffers opened next.
 
 ==============================================================================
-17. COLORS OF THE FILES                                       *coolor-colors*
+15. COLORS OF THE FILES                                       *coolor-colors*
 
 Every format has its own groups (|coolor-groups|), linked to common groups,
 themselves linked to standard groups:
@@ -683,7 +619,7 @@ an autocommand, so that the change survives a change of color scheme: >
 Put these lines before the ":colorscheme" line of your vimrc.
 
 ==============================================================================
-18. GROUPS OF EACH FORMAT                                     *coolor-groups*
+16. GROUPS OF EACH FORMAT                                     *coolor-groups*
 
 Each one links to the common group shown after it.
 
@@ -756,7 +692,7 @@ Other formats ~
   coolorSpCol0 to coolorSpCol5.
 
 ==============================================================================
-19. VIM-TUNER                                                   *coolor-tuner*
+17. VIM-TUNER                                                   *coolor-tuner*
 
 vim-coolor does not need vim-tuner (https://github.com/Alexiisgrd/vim-tuner),
 but it declares its options for it: in :Tuner, "vim-coolor" lists
@@ -774,7 +710,7 @@ A change of the options of the files applies at once to the open buffers,
 and can be saved in the vimrc.
 
 ==============================================================================
-20. HIGHLIGHT GROUPS OF THE MENU                                 *coolor-menu*
+18. HIGHLIGHT GROUPS OF THE MENU                                 *coolor-menu*
 
 The menu itself uses these groups, linked by default to groups of the theme:
 
@@ -791,7 +727,7 @@ The menu itself uses these groups, linked by default to groups of the theme:
   CoolorMenuDim         dark/light, mine                 (default: Comment)
 
 ==============================================================================
-21. COMING FROM VIM-SWATCH                                     *coolor-swatch*
+19. COMING FROM VIM-SWATCH                                     *coolor-swatch*
 
 The themes were first a plugin of their own, vim-swatch. They are now part
 of vim-coolor:
