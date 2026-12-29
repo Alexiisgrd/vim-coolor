@@ -89,7 +89,7 @@ let s:groups = [
       \ ['DiffAdd', 'NONE', 'diff_add', ''],
       \ ['DiffChange', 'NONE', 'diff_change', ''],
       \ ['DiffDelete', 'error', 'diff_delete', ''],
-      \ ['DiffText', 'NONE', 'diff_text', 'bold'],
+      \ ['DiffText', 'NONE', 'diff_text', 'bold,underline'],
       \ ['diffAdded', 'ok', 'NONE', ''],
       \ ['diffRemoved', 'error', 'NONE', ''],
       \ ['diffChanged', 'warning', 'NONE', ''],
@@ -128,17 +128,32 @@ function! coolor#theme#engine#group_names() abort
   return map(copy(s:groups), 'v:val[0]')
 endfunction
 
-" The palette plus the computed colors.
+" The palette plus the computed colors. The diffs: a background tinted
+" enough to be seen, the text keeping the colors of the code (Vim keeps
+" them in a diff); the changed text: a stronger tint, bold and underlined.
 function! coolor#theme#engine#colors(palette) abort
   let p = copy(a:palette)
-  let p.diff_add = coolor#theme#color#blend(p.bg, p.ok, 0.22)
-  let p.diff_change = coolor#theme#color#blend(p.bg, p.warning, 0.16)
-  let p.diff_delete = coolor#theme#color#blend(p.bg, p.error, 0.22)
-  let p.diff_text = coolor#theme#color#blend(p.bg, p.warning, 0.36)
+  let p.diff_add = coolor#theme#color#blend(p.bg, p.ok, 0.30)
+  let p.diff_change = coolor#theme#color#blend(p.bg, p.warning, 0.22)
+  let p.diff_delete = coolor#theme#color#blend(p.bg, p.error, 0.30)
+  let p.diff_text = coolor#theme#color#blend(p.bg, p.warning, 0.50)
   return p
 endfunction
 
+" In 256 colors, these backgrounds keep their hue: the nearest color would
+" often be a grey, the same as the background.
+" Role: [the color of its hue, the range of the hue]: green, yellow,
+" red, so that the three are never alike.
+let s:tinted = {'diff_add': ['ok', 135, 150], 'diff_change': ['warning', 70, 105],
+      \ 'diff_delete': ['error', 15, 35], 'diff_text': ['warning', 55, 90]}
+
 " How many colors the terminal has: 'gui' (24 bits), 256, 16 or 8.
+" In 16 and 8 colors, the nearest color of a tint is a grey: the diffs take
+" the colors of the terminal instead (dark, or the bright ones on a light
+" background).
+let s:basic = {'diff_add': [2, 10], 'diff_change': [3, 11], 'diff_delete': [1, 9],
+      \ 'diff_text': [5, 13]}
+
 function! s:mode() abort
   if has('gui_running') || (exists('+termguicolors') && &termguicolors)
     return 'gui'
@@ -156,11 +171,21 @@ function! coolor#theme#engine#cterm(hex) abort
   return s:cterm(a:hex, s:mode())
 endfunction
 
+" The 256 color number of a diff background. The changed text never takes
+" the color of its changed line.
+function! s:tint(role, colors) abort
+  let [tint, low, high] = s:tinted[a:role]
+  let avoid = a:role ==# 'diff_text' ? s:tint('diff_change', a:colors) : -1
+  return coolor#theme#color#tint256(a:colors[a:role], a:colors[tint], low, high, avoid)
+endfunction
+
 " The ':highlight' command of one group.
 function! s:hi_command(name, spec, colors, mode, opts) abort
   let cmd = 'highlight ' . a:name
   for [key, role] in [['fg', a:spec.fg], ['bg', a:spec.bg]]
     let hex = get(a:colors, role, '')
+    let tinted = key ==# 'bg' && has_key(s:tinted, role)
+          \ && (a:mode ==# 'gui' || a:mode == 256)
     " Transparent: no background in the terminal for Normal and alike.
     if key ==# 'bg' && a:opts.transparent && (role ==# 'bg' || a:name ==# 'Normal')
           \ && a:mode !=# 'gui'
@@ -169,7 +194,15 @@ function! s:hi_command(name, spec, colors, mode, opts) abort
     if hex ==# ''
       let cmd .= ' gui' . key . '=NONE cterm' . key . '=NONE'
     else
-      let cmd .= ' gui' . key . '=' . hex . ' cterm' . key . '=' . s:cterm(hex, a:mode)
+      if tinted
+        let nr = s:tint(role, a:colors)
+      elseif key ==# 'bg' && has_key(s:basic, role)
+        let light = a:mode == 16 && coolor#theme#color#luminance(a:colors.bg) > 0.4
+        let nr = s:basic[role][light ? 1 : 0]
+      else
+        let nr = s:cterm(hex, a:mode)
+      endif
+      let cmd .= ' gui' . key . '=' . hex . ' cterm' . key . '=' . nr
     endif
   endfor
   let attrs = filter(split(a:spec.attr, ','), 'v:val !=# ""')

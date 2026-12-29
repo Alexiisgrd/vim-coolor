@@ -233,7 +233,11 @@ coolor".
 
 Les couleurs de fond des differences sont melangees a partir de bg et de
 error, warning, ok : les roles "diff_add", "diff_change", "diff_delete" et
-"diff_text" peuvent servir dans les groupes aussi.
+"diff_text" peuvent servir dans les groupes aussi. Le texte modifie
+(DiffText) est aussi en gras et souligne. En 256 couleurs, ces fonds gardent
+une teinte, pour ne jamais etre gris : les lignes ajoutees sont vertes, les
+lignes modifiees jaunes, les lignes supprimees rouges, quel que soit le theme.
+En 16 et 8 couleurs, elles prennent les couleurs du terminal.
 
 ==============================================================================
 6. LES GROUPES D'UN THEME                                *coolor-theme-groups*

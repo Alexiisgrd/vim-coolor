@@ -48,6 +48,69 @@ function! s:cube_index(v) abort
   return best
 endfunction
 
+" The colors 16-231 of the 256 color palette, in Oklab: [index, lab, chroma].
+let s:cube_lab = []
+
+function! s:cube_colors() abort
+  if empty(s:cube_lab)
+    for i in range(216)
+      let hex = coolor#theme#color#hex([s:cube[i / 36], s:cube[(i / 6) % 6], s:cube[i % 6]])
+      let lab = coolor#theme#color#oklab(hex)
+      call add(s:cube_lab, [16 + i, lab, sqrt(lab[1] * lab[1] + lab[2] * lab[2])])
+    endfor
+  endif
+  return s:cube_lab
+endfunction
+
+" The nearest color of the 256 color palette to {hex}, with the hue of
+" {tint}, kept between {low} and {high} degrees (Oklch): for a tinted
+" background (the diffs), that the nearest color would turn into a grey, or
+" into the hue of another one. Never the color number {avoid}, if given.
+function! coolor#theme#color#tint256(hex, tint, low, high, ...) abort
+  let avoid = a:0 ? a:1 : -1
+  let [L, C, h] = coolor#theme#color#oklch(a:hex)
+  let hue = coolor#theme#color#oklch(a:tint)[2]
+  " A red near 360 is a red near 0.
+  let hue = hue > 300 ? hue - 360 : hue
+  let hue = hue < a:low ? a:low : hue > a:high ? a:high : hue
+  " Among the colors of this hue (20 degrees around it), the nearest in
+  " lightness, then in chroma; none: the nearest that has a hue at all.
+  let best = -1
+  let best_d = 0.0
+  for [index, c, chroma] in s:cube_colors()
+    if chroma < 0.05
+      continue
+    endif
+    let ch = atan2(c[2], c[1]) * 57.29578
+    let diff = abs(ch - hue)
+    let diff = diff > 180 ? 360 - diff : diff
+    if diff > 20 || index == avoid
+      continue
+    endif
+    let d = abs(c[0] - L) + 0.8 * abs(chroma - (C > 0.08 ? C : 0.08)) + diff / 400.0
+    if best < 0 || d < best_d
+      let best = index
+      let best_d = d
+    endif
+  endfor
+  if best >= 0
+    return best
+  endif
+  let C = C > 0.07 ? C : 0.07
+  let lab = [L, C * cos(hue * 0.0174533), C * sin(hue * 0.0174533)]
+  for [index, c, chroma] in s:cube_colors()
+    if chroma < 0.035 || index == avoid
+      continue
+    endif
+    let d = pow(c[0] - lab[0], 2) + 2 * (pow(c[1] - lab[1], 2) + pow(c[2] - lab[2], 2))
+    if best < 0 || d < best_d
+      let best = index
+      let best_d = d
+    endif
+  endfor
+  return best
+endfunction
+
 " The nearest color of the 256 color palette (16-255: the first 16 depend
 " on the terminal, so they are not used).
 function! coolor#theme#color#to256(hex) abort

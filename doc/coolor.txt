@@ -227,7 +227,10 @@ in a plugin: call coolor#theme#define() before ":colorscheme coolor".
 
 The colors of the diff backgrounds are mixed from bg and error, warning, ok:
 the roles "diff_add", "diff_change", "diff_delete" and "diff_text" can be
-used in groups too.
+used in groups too. The changed text (DiffText) is also bold and underlined.
+In 256 colors, these backgrounds keep a hue, so that they are never a grey:
+added lines are green, changed lines yellow, deleted lines red, whatever the
+theme. In 16 and 8 colors, they take the colors of the terminal.
 
 ==============================================================================
 6. GROUPS OF A THEME                                     *coolor-theme-groups*
